@@ -1,0 +1,94 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="128" viewBox="0 0 80 128" shape-rendering="crispEdges">
+  <!-- Shadow -->
+  <g fill="#506d60" opacity=".3">
+    <rect x="32" y="116" width="16" height="2"/>
+    <rect x="26" y="118" width="28" height="2"/>
+    <rect x="22" y="120" width="36" height="2"/>
+  </g>
+
+  <!-- Trunk -->
+  <rect x="37" y="104" width="7" height="14" fill="#69432d"/>
+  <rect x="38" y="106" width="2" height="10" fill="#a0784e"/>
+
+  <!-- Three cone layers -->
+  <g fill="#123e30">
+    <!-- Top cone -->
+    <rect x="38" y="8" width="4" height="4"/>
+    <rect x="36" y="12" width="8" height="4"/>
+    <rect x="34" y="16" width="12" height="4"/>
+    <rect x="32" y="20" width="16" height="4"/>
+    <rect x="30" y="24" width="20" height="4"/>
+    <rect x="28" y="28" width="24" height="4"/>
+    <rect x="26" y="32" width="28" height="4"/>
+    <rect x="29" y="36" width="22" height="4"/>
+
+    <!-- Middle cone -->
+    <rect x="32" y="40" width="18" height="4"/>
+    <rect x="28" y="44" width="26" height="4"/>
+    <rect x="25" y="48" width="32" height="4"/>
+    <rect x="22" y="52" width="38" height="4"/>
+    <rect x="20" y="56" width="42" height="4"/>
+    <rect x="18" y="60" width="46" height="4"/>
+    <rect x="22" y="64" width="38" height="4"/>
+    <rect x="25" y="68" width="32" height="4"/>
+    <rect x="28" y="72" width="26" height="4"/>
+
+    <!-- Bottom cone -->
+    <rect x="31" y="76" width="22" height="4"/>
+    <rect x="27" y="80" width="30" height="4"/>
+    <rect x="23" y="84" width="38" height="4"/>
+    <rect x="20" y="88" width="44" height="4"/>
+    <rect x="17" y="92" width="50" height="4"/>
+    <rect x="19" y="96" width="46" height="4"/>
+    <rect x="24" y="100" width="36" height="4"/>
+  </g>
+
+  <!-- Foliage highlights -->
+  <g fill="#24634a">
+    <rect x="36" y="16" width="6" height="4"/>
+    <rect x="32" y="24" width="8" height="4"/>
+    <rect x="28" y="32" width="10" height="4"/>
+
+    <rect x="30" y="44" width="10" height="4"/>
+    <rect x="26" y="52" width="12" height="4"/>
+    <rect x="23" y="60" width="12" height="4"/>
+    <rect x="27" y="68" width="10" height="4"/>
+
+    <rect x="28" y="80" width="12" height="4"/>
+    <rect x="24" y="88" width="14" height="4"/>
+    <rect x="22" y="96" width="14" height="4"/>
+  </g>
+
+  <!-- Light green needles -->
+  <g fill="#3b8959">
+    <rect x="36" y="20" width="4" height="4"/>
+    <rect x="32" y="28" width="6" height="4"/>
+    <rect x="30" y="48" width="6" height="4"/>
+    <rect x="25" y="56" width="8" height="4"/>
+    <rect x="28" y="64" width="7" height="4"/>
+    <rect x="25" y="84" width="8" height="4"/>
+    <rect x="22" y="92" width="10" height="4"/>
+  </g>
+
+  <!-- Deep branch shadows -->
+  <g fill="#0c3025">
+    <rect x="44" y="24" width="6" height="4"/>
+    <rect x="48" y="32" width="6" height="4"/>
+    <rect x="47" y="48" width="9" height="4"/>
+    <rect x="51" y="56" width="10" height="4"/>
+    <rect x="52" y="64" width="8" height="4"/>
+    <rect x="50" y="80" width="7" height="4"/>
+    <rect x="53" y="88" width="10" height="4"/>
+    <rect x="51" y="96" width="11" height="4"/>
+  </g>
+
+  <!-- Snow -->
+  <g fill="#e2eee9">
+    <rect x="34" y="24" width="8" height="4"/>
+    <rect x="29" y="48" width="9" height="4"/>
+    <rect x="23" y="60" width="11" height="4"/>
+    <rect x="26" y="84" width="10" height="4"/>
+    <rect x="20" y="92" width="12" height="4"/>
+  </g>
+</svg>
