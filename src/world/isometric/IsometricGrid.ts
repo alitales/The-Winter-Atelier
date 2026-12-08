@@ -17,22 +17,21 @@ import {
 export class IsometricGrid {
   readonly container = new Container();
 
-  private readonly coordinates =
-    new IsometricCoordinates();
+  private readonly coordinates: IsometricCoordinates;
 
-  private readonly snowTerrain =
-    new SnowTerrain();
+  private readonly snowTerrain = new SnowTerrain();
 
-  private readonly terrainGraphics =
-    new Graphics();
+  private readonly terrainGraphics = new Graphics();
 
-  private readonly detailGraphics =
-    new Graphics();
+  private readonly detailGraphics = new Graphics();
 
-  private readonly hoverGraphics =
-    new Graphics();
+  private readonly hoverGraphics = new Graphics();
 
-  constructor() {
+  constructor(
+    coordinates: IsometricCoordinates = new IsometricCoordinates(),
+  ) {
+    this.coordinates = coordinates;
+
     this.container.label = 'isometric-grid';
 
     this.terrainGraphics.label = 'terrain-layer';
@@ -63,12 +62,11 @@ export class IsometricGrid {
     this.terrainGraphics.clear();
     this.detailGraphics.clear();
 
-    const {
-      columns,
-      rows,
-      tileWidth,
-      tileHeight,
-    } = ISOMETRIC_GRID_CONFIG;
+    const { columns, rows } =
+      this.coordinates.getGridSize();
+
+    const { tileWidth, tileHeight } =
+      ISOMETRIC_GRID_CONFIG;
 
     for (let row = 0; row < rows; row++) {
       for (
@@ -114,7 +112,13 @@ export class IsometricGrid {
   ): void {
     this.hoverGraphics.clear();
 
-    if (!position) {
+    if (
+      !position ||
+      !this.coordinates.isInsideGrid(
+        position.column,
+        position.row,
+      )
+    ) {
       return;
     }
 

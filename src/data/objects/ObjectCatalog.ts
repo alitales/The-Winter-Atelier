@@ -8,6 +8,7 @@ export const OBJECT_CATALOG = [
     icon: '🌲',
     assetPath: '/assets/nature/pine-small.svg',
     decorationStyle: 'tree-lights',
+    placementLayer: 'object',
     scale: 1,
     footprint: { columns: 1, rows: 1 },
   },
@@ -19,6 +20,7 @@ export const OBJECT_CATALOG = [
     icon: '🌲',
     assetPath: '/assets/nature/pine-medium.svg',
     decorationStyle: 'tree-lights',
+    placementLayer: 'object',
     scale: 1,
     footprint: { columns: 1, rows: 1 },
   },
@@ -30,6 +32,19 @@ export const OBJECT_CATALOG = [
     icon: '🌲',
     assetPath: '/assets/nature/pine-large.svg',
     decorationStyle: 'tree-lights',
+    placementLayer: 'object',
+    scale: 1,
+    footprint: { columns: 1, rows: 1 },
+  },
+  {
+    id: 'foundation-tile',
+    label: 'Temel Karosu',
+    category: 'architecture',
+    categoryLabel: 'Mimari',
+    icon: '🧱',
+    assetPath: '/assets/buildings/foundation-tile.svg',
+    decorationStyle: 'foundation',
+    placementLayer: 'foundation',
     scale: 1,
     footprint: { columns: 1, rows: 1 },
   },
@@ -41,6 +56,7 @@ export const OBJECT_CATALOG = [
     icon: '🌿',
     assetPath: '/assets/nature/shrub.svg',
     decorationStyle: 'none',
+    placementLayer: 'object',
     scale: 0.55,
     footprint: { columns: 1, rows: 1 },
   },
@@ -52,6 +68,7 @@ export const OBJECT_CATALOG = [
     icon: '🪨',
     assetPath: '/assets/environment/rock.svg',
     decorationStyle: 'none',
+    placementLayer: 'object',
     scale: 0.45,
     footprint: { columns: 1, rows: 1 },
   },
@@ -63,6 +80,7 @@ export const OBJECT_CATALOG = [
     icon: '🏮',
     assetPath: '/assets/decorations/street-lamp.svg',
     decorationStyle: 'street-lamp',
+    placementLayer: 'object',
     scale: 0.60,
     footprint: { columns: 1, rows: 1 },
   },
@@ -74,6 +92,7 @@ export const OBJECT_CATALOG = [
     icon: '🪵',
     assetPath: '/assets/buildings/fence.svg',
     decorationStyle: 'none',
+    placementLayer: 'object',
     scale: 0.55,
     footprint: { columns: 2, rows: 1 },
   },
@@ -85,6 +104,7 @@ export const OBJECT_CATALOG = [
     icon: '🎁',
     assetPath: '/assets/gifts/gift-red.svg',
     decorationStyle: 'gift-animation',
+    placementLayer: 'object',
     scale: 0.40,
     footprint: { columns: 1, rows: 1 },
   },
@@ -102,7 +122,11 @@ export type DecorationStyle =
 export type ObjectFootprint =
   (typeof OBJECT_CATALOG)[number]['footprint'];
 
-export const DEFAULT_OBJECT_ID: PlaceableObjectId = 'small-tree';
+export type PlacementLayer =
+  (typeof OBJECT_CATALOG)[number]['placementLayer'];
+
+export const DEFAULT_OBJECT_ID: PlaceableObjectId =
+  'small-tree';
 
 export const TREE_CATALOG = [
   {

@@ -1,0 +1,60 @@
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="64"
+  height="32"
+  viewBox="0 0 64 32"
+  shape-rendering="crispEdges"
+>
+  <defs>
+    <clipPath id="tile">
+      <polygon points="32,1 63,16 32,31 1,16"/>
+    </clipPath>
+  </defs>
+
+  <polygon
+    points="32,1 63,16 32,31 1,16"
+    fill="#788b8c"
+    stroke="#52696a"
+    stroke-width="1"
+  />
+
+  <g clip-path="url(#tile)">
+    <polygon
+      points="32,3 60,16 32,29 4,16"
+      fill="#b9c3bc"
+    />
+
+    <path
+      d="M4 16 L32 30 L60 16"
+      fill="none"
+      stroke="#879b96"
+      stroke-width="1"
+    />
+
+    <path
+      d="M17 9 L45 23"
+      fill="none"
+      stroke="#a1b0a8"
+      stroke-width="1"
+    />
+
+    <path
+      d="M32 3 L32 30"
+      fill="none"
+      stroke="#91a49d"
+      stroke-width="1"
+    />
+
+    <path
+      d="M47 9 L19 23"
+      fill="none"
+      stroke="#91a49d"
+      stroke-width="1"
+    />
+
+    <rect x="14" y="14" width="3" height="1" fill="#d4d9cd"/>
+    <rect x="40" y="10" width="3" height="1" fill="#d4d9cd"/>
+    <rect x="29" y="23" width="3" height="1" fill="#d4d9cd"/>
+  </g>
+</svg>
