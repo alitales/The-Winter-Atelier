@@ -31,6 +31,10 @@ import {
   type PlaceableObjectId,
 } from '../data/objects/ObjectCatalog';
 
+import { Character } from '../world/characters/Character';
+
+import { CharacterController } from '../world/characters/CharacterController';
+
 // ==========================================
 // GAME
 // ==========================================
@@ -63,6 +67,10 @@ export class Game {
 
   private plotSizeControls!: PlotSizeControls;
 
+  private character!: Character;
+
+  private characterController!: CharacterController;
+
   // ========================================
   // STATE
   // ========================================
@@ -78,8 +86,6 @@ export class Game {
   constructor() {
     this.application = new Application();
 
-    // Tek koordinat sistemi kullanılır.
-    // Izgara ve yerleştirme aynı arsa boyutlarını paylaşır.
     this.coordinates = new IsometricCoordinates();
 
     this.grid = new IsometricGrid(
@@ -125,6 +131,10 @@ export class Game {
       PlaceableObjectId,
       Texture
     >(textureEntries);
+
+    // ========================================
+    // DEFAULT TEXTURE
+    // ========================================
 
     const defaultObject = OBJECT_CATALOG.find(
       (item) => item.id === DEFAULT_OBJECT_ID,
@@ -234,25 +244,6 @@ export class Game {
     );
 
     // ========================================
-    // DEFAULT OBJECT
-    // ========================================
-
-    const defaultLayer =
-      (
-        defaultObject as typeof defaultObject & {
-          placementLayer?: 'foundation' | 'object';
-        }
-      ).placementLayer ?? 'object';
-
-    this.placement.setSelectedObject(
-      defaultTexture,
-      defaultObject.decorationStyle,
-      defaultObject.scale,
-      defaultObject.footprint,
-      defaultLayer,
-    );
-
-    // ========================================
     // OBJECT TOOLBAR
     // ========================================
 
@@ -303,6 +294,38 @@ export class Game {
     );
 
     // ========================================
+    // CHARACTER SYSTEM
+    // ========================================
+
+    const gridSize = this.coordinates.getGridSize();
+
+    const characterStartPosition = {
+      column: Math.floor(gridSize.columns / 2),
+      row: Math.floor(gridSize.rows / 2),
+    };
+
+    this.character = new Character(characterStartPosition);
+
+    this.world.addChild(this.character.container);
+
+    this.characterController = new CharacterController(
+      this.character,
+      this.coordinates,
+      () => {
+        const currentScreen = this.application.renderer.screen;
+
+        return {
+          width: currentScreen.width,
+          height: currentScreen.height,
+        };
+      },
+    );
+
+    this.characterController.updateScreenPosition();
+
+    console.log('[CHARACTER] Ali karakteri sahneye eklendi.');
+
+    // ========================================
     // POINTER STATE
     // ========================================
 
@@ -325,13 +348,11 @@ export class Game {
       const currentScreen =
         this.application.renderer.screen;
 
-      // Izgarayı güncel boyutlarla yeniden çiz.
       this.grid.resize(
         currentScreen.width,
         currentScreen.height,
       );
 
-      // Nesnelerin ekran koordinatlarını güncelle.
       if (!isDraggingObject) {
         this.placement.refreshObjectPositions(
           currentScreen.width,
@@ -339,14 +360,12 @@ export class Game {
         );
       }
 
-      // Fare üzerindeki karoyu güncelle.
       this.grid.setHoveredTile(
         hoveredTile,
         currentScreen.width,
         currentScreen.height,
       );
 
-      // Nesne ön izlemesini güncelle.
       if (
         !isDraggingObject &&
         !isPaintingFoundation
@@ -358,7 +377,8 @@ export class Game {
         );
       }
 
-      // Kar yağışını güncelle.
+      this.characterController.updateScreenPosition();
+
       this.snowfall.resize(
         currentScreen.width,
         currentScreen.height,
@@ -377,12 +397,10 @@ export class Game {
       () => this.coordinates.getGridSize(),
 
       (nextSize) => {
-        // Nesne taşınırken arsa boyutu değiştirilmesin.
         if (isDraggingObject) {
           return false;
         }
 
-        // Nesnelerin yeni arsaya sığıp sığmadığını kontrol et.
         if (
           !this.placement.canResizeGrid(
             nextSize.columns,
@@ -396,7 +414,6 @@ export class Game {
           return false;
         }
 
-        // Yeni boyutu uygula.
         const changed = this.coordinates.setGridSize(
           nextSize.columns,
           nextSize.rows,
@@ -406,13 +423,10 @@ export class Game {
           return false;
         }
 
-        // Eski fare konumunu temizle.
         hoveredTile = null;
 
-        // Yeni zemini çiz.
         updateGrid();
 
-        // Kontrol panelini yenile.
         this.plotSizeControls.refresh();
 
         console.log(
@@ -493,7 +507,6 @@ export class Game {
         currentScreen.height,
       );
 
-      // FOUNDATION PAINT / ERASE
       if (isPaintingFoundation) {
         if (
           hoveredTile &&
@@ -521,7 +534,6 @@ export class Game {
         return;
       }
 
-      // OBJECT DRAG
       if (isDraggingObject) {
         this.placement.updateDrag(
           hoveredTile,
@@ -532,7 +544,6 @@ export class Game {
         return;
       }
 
-      // NORMAL PREVIEW
       this.placement.updatePreview(
         hoveredTile,
         currentScreen.width,
@@ -565,7 +576,6 @@ export class Game {
       const currentScreen =
         this.application.renderer.screen;
 
-      // FOUNDATION PAINT / ERASE
       if (
         this.placement.isFoundationToolSelected()
       ) {
@@ -606,7 +616,6 @@ export class Game {
         return;
       }
 
-      // NORMAL OBJECT DRAG
       if (this.placement.startDrag(position)) {
         isDraggingObject = true;
 
@@ -617,7 +626,6 @@ export class Game {
         return;
       }
 
-      // NORMAL OBJECT PLACEMENT
       const placed = this.placement.place(
         position,
         currentScreen.width,
@@ -654,7 +662,6 @@ export class Game {
       const currentScreen =
         this.application.renderer.screen;
 
-      // FINISH FOUNDATION STROKE
       if (isPaintingFoundation) {
         const position = getGridPosition(event);
 
@@ -712,7 +719,6 @@ export class Game {
         return;
       }
 
-      // FINISH OBJECT DRAG
       if (!isDraggingObject) {
         return;
       }
@@ -844,6 +850,8 @@ export class Game {
     const handleKeyDown = (
       event: KeyboardEvent,
     ): void => {
+      this.characterController.handleKeyDown(event);
+
       if (
         event.key === 'Delete' ||
         event.key === 'Backspace'
@@ -892,7 +900,7 @@ export class Game {
       handlePointerLeave,
     );
 
-    canvas.addEventListener(
+    window.addEventListener(
       'keydown',
       handleKeyDown,
     );

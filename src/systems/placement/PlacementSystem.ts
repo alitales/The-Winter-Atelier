@@ -55,11 +55,8 @@ export class PlacementSystem {
   // ========================================
 
   private readonly objectLayer = new Container();
-
   private readonly foundationLayer = new Container();
-
   private readonly placedObjectLayer = new Container();
-
   private readonly previewLayer = new Container();
 
   // ========================================
@@ -67,9 +64,7 @@ export class PlacementSystem {
   // ========================================
 
   private readonly coordinates: IsometricCoordinates;
-
   private readonly ticker: Ticker;
-
   private readonly preview: PlaceableObject;
 
   // ========================================
@@ -91,6 +86,8 @@ export class PlacementSystem {
 
   private currentPreviewTexture: Texture;
 
+  private hasSelectedObject = false;
+
   private currentDecorationStyle: DecorationStyle =
     'tree-lights';
 
@@ -109,7 +106,6 @@ export class PlacementSystem {
   // ========================================
 
   private selectedObject: PlaceableObject | null = null;
-
   private selectedObjectKey: string | null = null;
 
   // ========================================
@@ -117,11 +113,8 @@ export class PlacementSystem {
   // ========================================
 
   private dragOrigin: GridPosition | null = null;
-
   private dragOriginScreenPosition: ScreenPosition | null = null;
-
   private dragOriginObjectKey: string | null = null;
-
   private dragPointerOffset: GridPosition | null = null;
 
   // ========================================
@@ -202,6 +195,7 @@ export class PlacementSystem {
     placementLayer: PlacementLayer = 'object',
   ): void {
     this.currentPreviewTexture = texture;
+    this.hasSelectedObject = true;
     this.currentDecorationStyle = decorationStyle;
     this.currentPreviewScale = scale;
     this.currentPlacementLayer = placementLayer;
@@ -261,6 +255,7 @@ export class PlacementSystem {
     height: number,
   ): void {
     if (
+      !this.hasSelectedObject ||
       this.dragOrigin ||
       !position
     ) {
@@ -309,6 +304,7 @@ export class PlacementSystem {
     const layer = this.currentPlacementLayer;
 
     if (
+      !this.hasSelectedObject ||
       !this.canPlace(
         position,
         this.currentFootprint,
@@ -456,7 +452,6 @@ export class PlacementSystem {
     }
 
     const tileKey = this.getTileKey(position);
-
     const objectKey = this.foundationTiles.get(tileKey);
 
     if (!objectKey) {
@@ -493,7 +488,6 @@ export class PlacementSystem {
     }
 
     const cells = this.getGridLine(from, to);
-
     let erasedCount = 0;
 
     for (const cell of cells) {
@@ -686,7 +680,6 @@ export class PlacementSystem {
     }
 
     const originKey = this.dragOriginObjectKey;
-
     const record = this.objects.get(originKey);
 
     if (
@@ -811,7 +804,6 @@ export class PlacementSystem {
     }
 
     const key = this.selectedObjectKey;
-
     const record = this.objects.get(key);
 
     if (
