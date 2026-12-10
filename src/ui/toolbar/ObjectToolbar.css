@@ -12,25 +12,25 @@
 }
 
 .game-object-toolbar {
-  position: absolute;
-  z-index: 20;
+  position: relative;
+  z-index: 1;
 
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
+  left: auto;
+  bottom: auto;
+  transform: none;
 
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 11px;
 
-  width: max-content;
-  max-width: calc(100% - 24px);
+  width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
 
-  padding: 15px 17px;
+  padding: 13px 16px;
 
-  background: rgba(15, 24, 34, 0.95);
+  background: rgba(15, 24, 34, 0.96);
   border: 1px solid rgba(220, 196, 145, 0.3);
   border-radius: 13px;
 
@@ -60,16 +60,12 @@
 
 .toolbar-category-button {
   padding: 7px 11px;
-
   border: 1px solid rgba(220, 196, 145, 0.15);
   border-radius: 6px;
-
   background: transparent;
   color: #c9cbd0;
-
   font: inherit;
   font-size: 10px;
-
   cursor: pointer;
   transition: all 160ms ease;
 }
@@ -95,18 +91,13 @@
 .toolbar-object-button {
   min-width: 105px;
   padding: 10px 13px;
-
   border: 1px solid rgba(220, 196, 145, 0.18);
   border-radius: 7px;
-
   background: rgba(255, 255, 255, 0.045);
   color: #d7d7d7;
-
   font: inherit;
   font-size: 11px;
-
   cursor: pointer;
-
   transition:
     background 160ms ease,
     border-color 160ms ease,
@@ -122,9 +113,7 @@
   background: rgba(196, 155, 87, 0.2);
   border-color: #d8bd8b;
   color: #ffe5b0;
-
-  box-shadow:
-    inset 0 0 12px rgba(216, 189, 139, 0.08);
+  box-shadow: inset 0 0 12px rgba(216, 189, 139, 0.08);
 }
 
 .toolbar-category-button:focus-visible,
@@ -135,9 +124,7 @@
 
 @media (max-width: 600px) {
   .game-object-toolbar {
-    bottom: 12px;
     padding: 10px;
-    width: calc(100% - 20px);
   }
 
   .toolbar-category-button {

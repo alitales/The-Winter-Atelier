@@ -7,7 +7,6 @@ import {
 } from 'pixi.js';
 
 import { GAME_CONFIG } from './GameConfig';
-
 import { IsometricGrid } from '../world/isometric/IsometricGrid';
 
 import {
@@ -16,13 +15,11 @@ import {
 } from '../world/isometric/IsometricCoordinates';
 
 import { PlacementSystem } from '../systems/placement/PlacementSystem';
-
 import { SnowfallSystem } from '../systems/environment/SnowfallSystem';
-
 import { ObjectToolbar } from '../ui/toolbar/ObjectToolbar';
-
+import { TerrainToolbar } from '../ui/toolbar/TerrainToolbar';
+import type { TerrainType } from '../world/environment/SnowTerrain';
 import { PlotSizeControls } from '../ui/plot/PlotSizeControls';
-
 import { CameraController } from '../engine/camera/CameraController';
 
 import {
@@ -32,133 +29,70 @@ import {
 } from '../data/objects/ObjectCatalog';
 
 import { Character } from '../world/characters/Character';
-
 import { CharacterController } from '../world/characters/CharacterController';
-
-// ==========================================
-// GAME
-// ==========================================
+import { UIManager } from '../ui/core/UIManager';
 
 export class Game {
-
-  // ========================================
-  // CORE
-  // ========================================
-
   private readonly application: Application;
-
   private readonly grid: IsometricGrid;
-
   private readonly coordinates: IsometricCoordinates;
-
   private readonly world = new Container();
 
-  // ========================================
-  // SYSTEMS
-  // ========================================
-
   private placement!: PlacementSystem;
-
   private snowfall!: SnowfallSystem;
-
   private toolbar!: ObjectToolbar;
-
+  private terrainToolbar!: TerrainToolbar;
   private camera!: CameraController;
-
   private plotSizeControls!: PlotSizeControls;
+  private ui!: UIManager;
 
   private character!: Character;
-
   private characterController!: CharacterController;
 
-  // ========================================
-  // STATE
-  // ========================================
-
   private initialized = false;
-
   private resizeObserver: ResizeObserver | null = null;
-
-  // ========================================
-  // CONSTRUCTOR
-  // ========================================
 
   constructor() {
     this.application = new Application();
-
     this.coordinates = new IsometricCoordinates();
-
-    this.grid = new IsometricGrid(
-      this.coordinates,
-    );
+    this.grid = new IsometricGrid(this.coordinates);
 
     this.world.label = 'game-world';
     this.world.sortableChildren = true;
 
     this.grid.container.zIndex = 0;
-
-    this.world.addChild(
-      this.grid.container,
-    );
+    this.world.addChild(this.grid.container);
   }
-
-  // ==========================================
-  // INITIALIZATION
-  // ==========================================
 
   async init(host: HTMLElement): Promise<void> {
     if (this.initialized) {
-      throw new Error(
-        'Game is already initialized.',
-      );
+      throw new Error('Game is already initialized.');
     }
-
-    // ========================================
-    // LOAD OBJECT TEXTURES
-    // ========================================
 
     const textureEntries = await Promise.all(
       OBJECT_CATALOG.map(async (item) => {
-        const texture = await Assets.load<Texture>(
-          item.assetPath,
-        );
-
+        const texture = await Assets.load<Texture>(item.assetPath);
         return [item.id, texture] as const;
       }),
     );
 
-    const textures = new Map<
-      PlaceableObjectId,
-      Texture
-    >(textureEntries);
-
-    // ========================================
-    // DEFAULT TEXTURE
-    // ========================================
+    const textures = new Map<PlaceableObjectId, Texture>(
+      textureEntries,
+    );
 
     const defaultObject = OBJECT_CATALOG.find(
       (item) => item.id === DEFAULT_OBJECT_ID,
     );
 
     if (!defaultObject) {
-      throw new Error(
-        'Default object was not found.',
-      );
+      throw new Error('Default object was not found.');
     }
 
-    const defaultTexture = textures.get(
-      DEFAULT_OBJECT_ID,
-    );
+    const defaultTexture = textures.get(DEFAULT_OBJECT_ID);
 
     if (!defaultTexture) {
-      throw new Error(
-        'Default object texture was not loaded.',
-      );
+      throw new Error('Default object texture was not loaded.');
     }
-
-    // ========================================
-    // RENDERER
-    // ========================================
 
     const resolution = Math.min(
       window.devicePixelRatio || 1,
@@ -168,12 +102,9 @@ export class Game {
     await this.application.init({
       width: GAME_CONFIG.viewport.width,
       height: GAME_CONFIG.viewport.height,
-      backgroundColor:
-        GAME_CONFIG.renderer.backgroundColor,
-      antialias:
-        GAME_CONFIG.renderer.antialias,
-      autoDensity:
-        GAME_CONFIG.renderer.autoDensity,
+      backgroundColor: GAME_CONFIG.renderer.backgroundColor,
+      antialias: GAME_CONFIG.renderer.antialias,
+      autoDensity: GAME_CONFIG.renderer.autoDensity,
       resolution,
       resizeTo: host,
     });
@@ -185,41 +116,35 @@ export class Game {
 
     canvas.setAttribute(
       'aria-label',
-      'The Winter Atelier oyun sahnesi. Fare tekerleğiyle yakınlaştırın. Space ve sol fareyle veya sağ fareyle sürükleyerek kamerayı hareket ettirin.',
+      'The Winter Atelier oyun sahnesi.',
     );
 
-    host.classList.add('game-host');
+    // UI MANAGER
 
-    host.replaceChildren(canvas);
+    this.ui = new UIManager();
+    this.ui.mount(host);
+    this.ui.setWorld(canvas);
 
-    this.application.stage.addChild(
-      this.world,
-    );
+    this.application.stage.addChild(this.world);
 
-    // ========================================
     // CAMERA
-    // ========================================
 
     this.camera = new CameraController(
       this.world,
       canvas,
       () => {
-        const currentScreen =
-          this.application.renderer.screen;
+        const screen = this.application.renderer.screen;
 
         return {
-          width: currentScreen.width,
-          height: currentScreen.height,
+          width: screen.width,
+          height: screen.height,
         };
       },
     );
 
-    const screen =
-      this.application.renderer.screen;
+    const screen = this.application.renderer.screen;
 
-    // ========================================
     // SNOWFALL
-    // ========================================
 
     this.snowfall = new SnowfallSystem(
       this.application.ticker,
@@ -228,13 +153,9 @@ export class Game {
       55,
     );
 
-    this.application.stage.addChild(
-      this.snowfall.container,
-    );
+    this.application.stage.addChild(this.snowfall.container);
 
-    // ========================================
     // PLACEMENT SYSTEM
-    // ========================================
 
     this.placement = new PlacementSystem(
       this.world,
@@ -243,12 +164,15 @@ export class Game {
       this.application.ticker,
     );
 
-    // ========================================
+    let isTerrainPainting = false;
+    let selectedTerrain: TerrainType = 'snow';
+
     // OBJECT TOOLBAR
-    // ========================================
 
     this.toolbar = new ObjectToolbar(
       (objectId) => {
+        isTerrainPainting = false;
+
         const catalogItem = OBJECT_CATALOG.find(
           (item) => item.id === objectId,
         );
@@ -256,11 +180,7 @@ export class Game {
         const texture = textures.get(objectId);
 
         if (!catalogItem || !texture) {
-          console.error(
-            '[CATALOG] Nesne yüklenemedi:',
-            objectId,
-          );
-
+          console.error('[CATALOG] Nesne yüklenemedi:', objectId);
           return;
         }
 
@@ -289,13 +209,28 @@ export class Game {
       DEFAULT_OBJECT_ID,
     );
 
-    host.appendChild(
+    // TERRAIN TOOLBAR
+
+    this.terrainToolbar = new TerrainToolbar((terrain) => {
+      selectedTerrain = terrain;
+      isTerrainPainting = true;
+
+      console.log('[TERRAIN] Seçilen zemin:', terrain);
+    });
+
+    // SHARED CATALOG PANEL
+
+    const catalogPanel = document.createElement('div');
+    catalogPanel.className = 'atelier-catalog-panel';
+
+    catalogPanel.append(
+      this.terrainToolbar.element,
       this.toolbar.element,
     );
 
-    // ========================================
+    this.ui.setToolPanel(catalogPanel);
+
     // CHARACTER SYSTEM
-    // ========================================
 
     const gridSize = this.coordinates.getGridSize();
 
@@ -325,28 +260,26 @@ export class Game {
 
     console.log('[CHARACTER] Ali karakteri sahneye eklendi.');
 
-    // ========================================
     // POINTER STATE
-    // ========================================
 
     let hoveredTile: GridPosition | null = null;
 
     let isDraggingObject = false;
 
     let isPaintingFoundation = false;
-
     let isErasingFoundation = false;
 
-    let lastFoundationStrokePosition:
-      GridPosition | null = null;
+    let lastFoundationStrokePosition: GridPosition | null = null;
 
-    // ========================================
+    let isPaintingTerrainStroke = false;
+    let isErasingTerrain = false;
+
+    let lastTerrainStrokePosition: GridPosition | null = null;
+
     // GRID UPDATE
-    // ========================================
 
     const updateGrid = (): void => {
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
       this.grid.resize(
         currentScreen.width,
@@ -368,7 +301,8 @@ export class Game {
 
       if (
         !isDraggingObject &&
-        !isPaintingFoundation
+        !isPaintingFoundation &&
+        !isPaintingTerrainStroke
       ) {
         this.placement.updatePreview(
           hoveredTile,
@@ -385,19 +319,17 @@ export class Game {
       );
     };
 
-    // ========================================
     // PLOT SIZE CONTROLS
-    // ========================================
-
-    if (!host.style.position) {
-      host.style.position = 'relative';
-    }
 
     this.plotSizeControls = new PlotSizeControls(
       () => this.coordinates.getGridSize(),
 
       (nextSize) => {
-        if (isDraggingObject) {
+        if (
+          isDraggingObject ||
+          isPaintingTerrainStroke ||
+          isPaintingFoundation
+        ) {
           return false;
         }
 
@@ -440,28 +372,20 @@ export class Game {
       },
     );
 
-    host.appendChild(
-      this.plotSizeControls.element,
-    );
+    this.ui.addTopBarElement(this.plotSizeControls.element);
 
-    // ========================================
     // SCREEN TO GRID
-    // ========================================
 
     const getGridPosition = (
       event: PointerEvent,
     ): GridPosition | null => {
       const rect = canvas.getBoundingClientRect();
 
-      if (
-        rect.width <= 0 ||
-        rect.height <= 0
-      ) {
+      if (rect.width <= 0 || rect.height <= 0) {
         return null;
       }
 
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
       const screenX =
         ((event.clientX - rect.left) / rect.width) *
@@ -471,11 +395,10 @@ export class Game {
         ((event.clientY - rect.top) / rect.height) *
         currentScreen.height;
 
-      const worldPosition =
-        this.camera.screenToWorld(
-          screenX,
-          screenY,
-        );
+      const worldPosition = this.camera.screenToWorld(
+        screenX,
+        screenY,
+      );
 
       return this.coordinates.screenToGrid(
         worldPosition.x,
@@ -485,21 +408,16 @@ export class Game {
       );
     };
 
-    // ========================================
     // POINTER MOVE
-    // ========================================
 
-    const handlePointerMove = (
-      event: PointerEvent,
-    ): void => {
+    const handlePointerMove = (event: PointerEvent): void => {
       if (this.camera.isPanning) {
         return;
       }
 
       hoveredTile = getGridPosition(event);
 
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
       this.grid.setHoveredTile(
         hoveredTile,
@@ -507,11 +425,33 @@ export class Game {
         currentScreen.height,
       );
 
+      // TERRAIN PAINTING
+
+      if (isPaintingTerrainStroke) {
+        if (hoveredTile && lastTerrainStrokePosition) {
+          if (isErasingTerrain) {
+            this.grid.eraseTerrainLine(
+              lastTerrainStrokePosition,
+              hoveredTile,
+            );
+          } else {
+            this.grid.paintTerrainLine(
+              lastTerrainStrokePosition,
+              hoveredTile,
+              selectedTerrain,
+            );
+          }
+
+          lastTerrainStrokePosition = { ...hoveredTile };
+        }
+
+        return;
+      }
+
+      // FOUNDATION PAINTING
+
       if (isPaintingFoundation) {
-        if (
-          hoveredTile &&
-          lastFoundationStrokePosition
-        ) {
+        if (hoveredTile && lastFoundationStrokePosition) {
           if (isErasingFoundation) {
             this.placement.eraseFoundationLine(
               lastFoundationStrokePosition,
@@ -526,13 +466,13 @@ export class Game {
             );
           }
 
-          lastFoundationStrokePosition = {
-            ...hoveredTile,
-          };
+          lastFoundationStrokePosition = { ...hoveredTile };
         }
 
         return;
       }
+
+      // OBJECT DRAGGING
 
       if (isDraggingObject) {
         this.placement.updateDrag(
@@ -551,17 +491,10 @@ export class Game {
       );
     };
 
-    // ========================================
     // POINTER DOWN
-    // ========================================
 
-    const handlePointerDown = (
-      event: PointerEvent,
-    ): void => {
-      if (
-        event.button !== 0 ||
-        this.camera.isPanning
-      ) {
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (event.button !== 0 || this.camera.isPanning) {
         return;
       }
 
@@ -573,32 +506,45 @@ export class Game {
         return;
       }
 
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
-      if (
-        this.placement.isFoundationToolSelected()
-      ) {
+      // TERRAIN TOOL
+
+      if (isTerrainPainting) {
+        isPaintingTerrainStroke = true;
+        isErasingTerrain = event.shiftKey;
+
+        lastTerrainStrokePosition = { ...position };
+
+        canvas.setPointerCapture(event.pointerId);
+
+        if (isErasingTerrain) {
+          this.grid.eraseTerrainLine(position, position);
+        } else {
+          this.grid.paintTerrainLine(
+            position,
+            position,
+            selectedTerrain,
+          );
+        }
+
+        return;
+      }
+
+      // FOUNDATION TOOL
+
+      if (this.placement.isFoundationToolSelected()) {
         isPaintingFoundation = true;
-
         isErasingFoundation = event.shiftKey;
 
-        lastFoundationStrokePosition = {
-          ...position,
-        };
+        lastFoundationStrokePosition = { ...position };
 
-        canvas.setPointerCapture(
-          event.pointerId,
-        );
+        canvas.setPointerCapture(event.pointerId);
 
         if (isErasingFoundation) {
           this.placement.eraseFoundationLine(
             position,
             position,
-          );
-
-          console.log(
-            '[FOUNDATION] Erase stroke started.',
           );
         } else {
           this.placement.paintFoundationLine(
@@ -607,24 +553,20 @@ export class Game {
             currentScreen.width,
             currentScreen.height,
           );
-
-          console.log(
-            '[FOUNDATION] Paint stroke started.',
-          );
         }
 
         return;
       }
 
+      // OBJECT DRAGGING
+
       if (this.placement.startDrag(position)) {
         isDraggingObject = true;
-
-        canvas.setPointerCapture(
-          event.pointerId,
-        );
-
+        canvas.setPointerCapture(event.pointerId);
         return;
       }
+
+      // OBJECT PLACEMENT
 
       const placed = this.placement.place(
         position,
@@ -632,10 +574,7 @@ export class Game {
         currentScreen.height,
       );
 
-      console.log(
-        '[PLACEMENT] Yerleştirme:',
-        placed,
-      );
+      console.log('[PLACEMENT] Yerleştirme:', placed);
 
       hoveredTile = position;
 
@@ -652,23 +591,56 @@ export class Game {
       );
     };
 
-    // ========================================
     // POINTER UP
-    // ========================================
 
-    const handlePointerUp = (
-      event: PointerEvent,
-    ): void => {
-      const currentScreen =
-        this.application.renderer.screen;
+    const handlePointerUp = (event: PointerEvent): void => {
+      const currentScreen = this.application.renderer.screen;
+
+      // TERRAIN STROKE END
+
+      if (isPaintingTerrainStroke) {
+        const position = getGridPosition(event);
+
+        if (position && lastTerrainStrokePosition) {
+          if (isErasingTerrain) {
+            this.grid.eraseTerrainLine(
+              lastTerrainStrokePosition,
+              position,
+            );
+          } else {
+            this.grid.paintTerrainLine(
+              lastTerrainStrokePosition,
+              position,
+              selectedTerrain,
+            );
+          }
+        }
+
+        isPaintingTerrainStroke = false;
+        isErasingTerrain = false;
+        lastTerrainStrokePosition = null;
+
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
+        }
+
+        hoveredTile = position;
+
+        this.grid.setHoveredTile(
+          position,
+          currentScreen.width,
+          currentScreen.height,
+        );
+
+        return;
+      }
+
+      // FOUNDATION STROKE END
 
       if (isPaintingFoundation) {
         const position = getGridPosition(event);
 
-        if (
-          position &&
-          lastFoundationStrokePosition
-        ) {
+        if (position && lastFoundationStrokePosition) {
           if (isErasingFoundation) {
             this.placement.eraseFoundationLine(
               lastFoundationStrokePosition,
@@ -688,12 +660,8 @@ export class Game {
         isErasingFoundation = false;
         lastFoundationStrokePosition = null;
 
-        if (
-          canvas.hasPointerCapture(event.pointerId)
-        ) {
-          canvas.releasePointerCapture(
-            event.pointerId,
-          );
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
         }
 
         hoveredTile = position;
@@ -733,17 +701,10 @@ export class Game {
         currentScreen.height,
       );
 
-      console.log(
-        '[PLACEMENT] Taşıma:',
-        moved,
-      );
+      console.log('[PLACEMENT] Taşıma:', moved);
 
-      if (
-        canvas.hasPointerCapture(event.pointerId)
-      ) {
-        canvas.releasePointerCapture(
-          event.pointerId,
-        );
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
       }
 
       hoveredTile = position;
@@ -761,29 +722,31 @@ export class Game {
       );
     };
 
-    // ========================================
     // POINTER CANCEL
-    // ========================================
 
-    const handlePointerCancel = (
-      event: PointerEvent,
-    ): void => {
+    const handlePointerCancel = (event: PointerEvent): void => {
+      if (isPaintingTerrainStroke) {
+        isPaintingTerrainStroke = false;
+        isErasingTerrain = false;
+        lastTerrainStrokePosition = null;
+
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
+        }
+
+        return;
+      }
+
       if (isPaintingFoundation) {
         isPaintingFoundation = false;
         isErasingFoundation = false;
         lastFoundationStrokePosition = null;
 
-        if (
-          canvas.hasPointerCapture(event.pointerId)
-        ) {
-          canvas.releasePointerCapture(
-            event.pointerId,
-          );
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
         }
 
-        console.log(
-          '[FOUNDATION] Stroke cancelled.',
-        );
+        console.log('[FOUNDATION] Stroke cancelled.');
 
         return;
       }
@@ -796,8 +759,7 @@ export class Game {
 
       this.placement.cancelDrag();
 
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
       this.grid.setHoveredTile(
         null,
@@ -812,14 +774,13 @@ export class Game {
       );
     };
 
-    // ========================================
     // POINTER LEAVE
-    // ========================================
 
     const handlePointerLeave = (): void => {
       if (
         isDraggingObject ||
         isPaintingFoundation ||
+        isPaintingTerrainStroke ||
         this.camera.isPanning
       ) {
         return;
@@ -827,8 +788,7 @@ export class Game {
 
       hoveredTile = null;
 
-      const currentScreen =
-        this.application.renderer.screen;
+      const currentScreen = this.application.renderer.screen;
 
       this.grid.setHoveredTile(
         null,
@@ -843,13 +803,9 @@ export class Game {
       );
     };
 
-    // ========================================
     // KEYBOARD CONTROLS
-    // ========================================
 
-    const handleKeyDown = (
-      event: KeyboardEvent,
-    ): void => {
+    const handleKeyDown = (event: KeyboardEvent): void => {
       this.characterController.handleKeyDown(event);
 
       if (
@@ -857,82 +813,38 @@ export class Game {
         event.key === 'Backspace'
       ) {
         event.preventDefault();
-
         this.placement.deleteSelected();
       }
 
-      if (
-        event.key === 'Escape' &&
-        isDraggingObject
-      ) {
+      if (event.key === 'Escape' && isDraggingObject) {
         isDraggingObject = false;
-
         this.placement.cancelDrag();
       }
     };
 
-    // ========================================
     // EVENT LISTENERS
-    // ========================================
 
-    canvas.addEventListener(
-      'pointermove',
-      handlePointerMove,
-    );
+    canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('pointerdown', handlePointerDown);
+    canvas.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('pointercancel', handlePointerCancel);
+    canvas.addEventListener('pointerleave', handlePointerLeave);
 
-    canvas.addEventListener(
-      'pointerdown',
-      handlePointerDown,
-    );
+    window.addEventListener('keydown', handleKeyDown);
 
-    canvas.addEventListener(
-      'pointerup',
-      handlePointerUp,
-    );
-
-    canvas.addEventListener(
-      'pointercancel',
-      handlePointerCancel,
-    );
-
-    canvas.addEventListener(
-      'pointerleave',
-      handlePointerLeave,
-    );
-
-    window.addEventListener(
-      'keydown',
-      handleKeyDown,
-    );
-
-    // ========================================
     // INITIALIZE
-    // ========================================
 
     updateGrid();
 
-    this.resizeObserver = new ResizeObserver(
-      updateGrid,
-    );
-
+    this.resizeObserver = new ResizeObserver(updateGrid);
     this.resizeObserver.observe(host);
 
     this.initialized = true;
 
-    console.log(
-      '[GAME] The Winter Atelier başarıyla başlatıldı.',
-    );
-
-    console.log(
-      '[CAMERA] Kamera sistemi başarıyla başlatıldı.',
-    );
-
-    console.log(
-      '[FOUNDATION] Paint and erase system enabled.',
-    );
-
-    console.log(
-      '[PLOT] Dynamic plot resizing enabled.',
-    );
+    console.log('[GAME] The Winter Atelier başarıyla başlatıldı.');
+    console.log('[CAMERA] Kamera sistemi başlatıldı.');
+    console.log('[FOUNDATION] Paint and erase system enabled.');
+    console.log('[TERRAIN] Multi-terrain painting enabled.');
+    console.log('[PLOT] Dynamic plot resizing enabled.');
   }
 }
