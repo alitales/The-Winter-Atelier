@@ -7,6 +7,7 @@ import {
 } from 'pixi.js';
 
 import { GAME_CONFIG } from './GameConfig';
+
 import { IsometricGrid } from '../world/isometric/IsometricGrid';
 
 import {
@@ -15,11 +16,17 @@ import {
 } from '../world/isometric/IsometricCoordinates';
 
 import { PlacementSystem } from '../systems/placement/PlacementSystem';
+
 import { SnowfallSystem } from '../systems/environment/SnowfallSystem';
+
 import { ObjectToolbar } from '../ui/toolbar/ObjectToolbar';
+
 import { TerrainToolbar } from '../ui/toolbar/TerrainToolbar';
+
 import type { TerrainType } from '../world/environment/SnowTerrain';
+
 import { PlotSizeControls } from '../ui/plot/PlotSizeControls';
+
 import { CameraController } from '../engine/camera/CameraController';
 
 import {
@@ -29,8 +36,10 @@ import {
 } from '../data/objects/ObjectCatalog';
 
 import { Character } from '../world/characters/Character';
+
 import { CharacterController } from '../world/characters/CharacterController';
-import { UIManager } from '../ui/core/UIManager';
+
+import { HouseScreen } from '../ui/screens/HouseScreen';
 
 export class Game {
   private readonly application: Application;
@@ -44,10 +53,11 @@ export class Game {
   private terrainToolbar!: TerrainToolbar;
   private camera!: CameraController;
   private plotSizeControls!: PlotSizeControls;
-  private ui!: UIManager;
 
   private character!: Character;
   private characterController!: CharacterController;
+
+  private houseScreen!: HouseScreen;
 
   private initialized = false;
   private resizeObserver: ResizeObserver | null = null;
@@ -119,15 +129,24 @@ export class Game {
       'The Winter Atelier oyun sahnesi.',
     );
 
-    // UI MANAGER
+    host.classList.add('game-host');
+    host.style.position = 'relative';
+    host.replaceChildren(canvas);
 
-    this.ui = new UIManager();
-    this.ui.mount(host);
-    this.ui.setWorld(canvas);
+    // HOUSE SCREEN
+
+    this.houseScreen = new HouseScreen((house, room) => {
+      console.log('[HOUSE]', house.name);
+      console.log('[ROOM]', room.name);
+
+      this.houseScreen.hide();
+    });
+
+    host.appendChild(this.houseScreen.element);
+
+    // WORLD
 
     this.application.stage.addChild(this.world);
-
-    // CAMERA
 
     this.camera = new CameraController(
       this.world,
@@ -144,8 +163,6 @@ export class Game {
 
     const screen = this.application.renderer.screen;
 
-    // SNOWFALL
-
     this.snowfall = new SnowfallSystem(
       this.application.ticker,
       screen.width,
@@ -154,8 +171,6 @@ export class Game {
     );
 
     this.application.stage.addChild(this.snowfall.container);
-
-    // PLACEMENT SYSTEM
 
     this.placement = new PlacementSystem(
       this.world,
@@ -209,6 +224,8 @@ export class Game {
       DEFAULT_OBJECT_ID,
     );
 
+    host.appendChild(this.toolbar.element);
+
     // TERRAIN TOOLBAR
 
     this.terrainToolbar = new TerrainToolbar((terrain) => {
@@ -218,17 +235,7 @@ export class Game {
       console.log('[TERRAIN] Seçilen zemin:', terrain);
     });
 
-    // SHARED CATALOG PANEL
-
-    const catalogPanel = document.createElement('div');
-    catalogPanel.className = 'atelier-catalog-panel';
-
-    catalogPanel.append(
-      this.terrainToolbar.element,
-      this.toolbar.element,
-    );
-
-    this.ui.setToolPanel(catalogPanel);
+    host.appendChild(this.terrainToolbar.element);
 
     // CHARACTER SYSTEM
 
@@ -271,7 +278,7 @@ export class Game {
 
     let lastFoundationStrokePosition: GridPosition | null = null;
 
-    let isPaintingTerrainStroke = false;
+    let isPaintingTerrain = false;
     let isErasingTerrain = false;
 
     let lastTerrainStrokePosition: GridPosition | null = null;
@@ -302,7 +309,7 @@ export class Game {
       if (
         !isDraggingObject &&
         !isPaintingFoundation &&
-        !isPaintingTerrainStroke
+        !isPaintingTerrain
       ) {
         this.placement.updatePreview(
           hoveredTile,
@@ -327,7 +334,7 @@ export class Game {
       (nextSize) => {
         if (
           isDraggingObject ||
-          isPaintingTerrainStroke ||
+          isPaintingTerrain ||
           isPaintingFoundation
         ) {
           return false;
@@ -372,7 +379,7 @@ export class Game {
       },
     );
 
-    this.ui.addTopBarElement(this.plotSizeControls.element);
+    host.appendChild(this.plotSizeControls.element);
 
     // SCREEN TO GRID
 
@@ -427,7 +434,7 @@ export class Game {
 
       // TERRAIN PAINTING
 
-      if (isPaintingTerrainStroke) {
+      if (isPaintingTerrain) {
         if (hoveredTile && lastTerrainStrokePosition) {
           if (isErasingTerrain) {
             this.grid.eraseTerrainLine(
@@ -511,7 +518,7 @@ export class Game {
       // TERRAIN TOOL
 
       if (isTerrainPainting) {
-        isPaintingTerrainStroke = true;
+        isPaintingTerrain = true;
         isErasingTerrain = event.shiftKey;
 
         lastTerrainStrokePosition = { ...position };
@@ -598,7 +605,7 @@ export class Game {
 
       // TERRAIN STROKE END
 
-      if (isPaintingTerrainStroke) {
+      if (isPaintingTerrain) {
         const position = getGridPosition(event);
 
         if (position && lastTerrainStrokePosition) {
@@ -616,7 +623,7 @@ export class Game {
           }
         }
 
-        isPaintingTerrainStroke = false;
+        isPaintingTerrain = false;
         isErasingTerrain = false;
         lastTerrainStrokePosition = null;
 
@@ -725,8 +732,8 @@ export class Game {
     // POINTER CANCEL
 
     const handlePointerCancel = (event: PointerEvent): void => {
-      if (isPaintingTerrainStroke) {
-        isPaintingTerrainStroke = false;
+      if (isPaintingTerrain) {
+        isPaintingTerrain = false;
         isErasingTerrain = false;
         lastTerrainStrokePosition = null;
 
@@ -780,7 +787,7 @@ export class Game {
       if (
         isDraggingObject ||
         isPaintingFoundation ||
-        isPaintingTerrainStroke ||
+        isPaintingTerrain ||
         this.camera.isPanning
       ) {
         return;
@@ -846,5 +853,6 @@ export class Game {
     console.log('[FOUNDATION] Paint and erase system enabled.');
     console.log('[TERRAIN] Multi-terrain painting enabled.');
     console.log('[PLOT] Dynamic plot resizing enabled.');
+    console.log('[HOUSE] House selection system enabled.');
   }
 }
