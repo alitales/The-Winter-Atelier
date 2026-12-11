@@ -1,16 +1,15 @@
-
 export const ISOMETRIC_GRID_CONFIG = {
-  columns: 20,
-  rows: 14,
+  columns: 36,
+  rows: 36,
   tileWidth: 64,
   tileHeight: 32,
 } as const;
 
 export const ISOMETRIC_GRID_LIMITS = {
   minColumns: 8,
-  maxColumns: 40,
+  maxColumns: 120,
   minRows: 8,
-  maxRows: 40,
+  maxRows: 120,
 } as const;
 
 // ==========================================
@@ -32,18 +31,33 @@ export interface GridSize {
   rows: number;
 }
 
+export interface GridLimits {
+  minColumns: number;
+  maxColumns: number;
+  minRows: number;
+  maxRows: number;
+}
+
 // ==========================================
 // ISOMETRIC COORDINATES
 // ==========================================
 
 export class IsometricCoordinates {
+  private columns: number;
+  private rows: number;
+  private readonly limits: GridLimits;
 
-  // number türü açıkça belirtildi.
-  private columns: number =
-    ISOMETRIC_GRID_CONFIG.columns;
-
-  private rows: number =
-    ISOMETRIC_GRID_CONFIG.rows;
+  constructor(
+    initialSize: GridSize = {
+      columns: ISOMETRIC_GRID_CONFIG.columns,
+      rows: ISOMETRIC_GRID_CONFIG.rows,
+    },
+    limits: GridLimits = ISOMETRIC_GRID_LIMITS,
+  ) {
+    this.limits = { ...limits };
+    this.columns = initialSize.columns;
+    this.rows = initialSize.rows;
+  }
 
   // ========================================
   // GET GRID SIZE
@@ -85,10 +99,10 @@ export class IsometricCoordinates {
     return (
       Number.isInteger(columns) &&
       Number.isInteger(rows) &&
-      columns >= ISOMETRIC_GRID_LIMITS.minColumns &&
-      columns <= ISOMETRIC_GRID_LIMITS.maxColumns &&
-      rows >= ISOMETRIC_GRID_LIMITS.minRows &&
-      rows <= ISOMETRIC_GRID_LIMITS.maxRows
+      columns >= this.limits.minColumns &&
+      columns <= this.limits.maxColumns &&
+      rows >= this.limits.minRows &&
+      rows <= this.limits.maxRows
     );
   }
 

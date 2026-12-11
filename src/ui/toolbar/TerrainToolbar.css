@@ -1,94 +1,54 @@
-
 .terrain-toolbar {
-  position: relative;
-  z-index: 1;
-
-  left: auto;
-  bottom: auto;
-  transform: none;
-
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-
+  gap: 6px;
   width: 100%;
-  max-width: 100%;
   box-sizing: border-box;
-
-  padding: 12px 16px;
-
-  background: rgba(15, 24, 34, 0.96);
-  border: 1px solid rgba(220, 196, 145, 0.3);
-  border-radius: 13px;
-
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
-
-  backdrop-filter: blur(12px);
-
   color: #eee6d5;
-  font-family: 'Courier New', monospace;
 }
 
 .terrain-toolbar-heading {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #d8bd8b;
+  display: none;
 }
 
 .terrain-toolbar-options {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  width: 100%;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 
 .terrain-option {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-
-  min-width: 90px;
-  padding: 9px 13px;
-
-  border: 1px solid rgba(220, 196, 145, 0.2);
+  gap: 7px;
+  min-width: 82px;
+  padding: 7px 11px;
+  border: 1px solid rgba(214, 179, 122, 0.18);
   border-radius: 7px;
-
   background: rgba(255, 255, 255, 0.045);
-  color: #ddd;
-
+  color: #d8dee6;
   font: inherit;
   font-size: 11px;
-
+  font-weight: 500;
   cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .terrain-option:hover,
 .terrain-option.active {
-  background: rgba(196, 155, 87, 0.2);
-  border-color: #d8bd8b;
-  color: #ffe5b0;
+  background: rgba(214, 179, 122, 0.22);
+  border-color: #e0bd82;
+  color: #fff2d6;
 }
 
 .terrain-swatch {
   flex-shrink: 0;
-  width: 15px;
-  height: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-}
-
-@media (max-width: 600px) {
-  .terrain-toolbar {
-    padding: 9px;
-  }
-
-  .terrain-option {
-    min-width: 70px;
-    padding: 8px;
-  }
+  width: 13px;
+  height: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
 }

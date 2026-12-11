@@ -1,4 +1,3 @@
-
 import { Container } from 'pixi.js';
 
 interface ScreenSize {
@@ -16,8 +15,8 @@ export class CameraController {
   private readonly canvas: HTMLCanvasElement;
   private readonly getScreenSize: () => ScreenSize;
 
-  private readonly minZoom = 0.55;
-  private readonly maxZoom = 2.5;
+  private readonly minZoom = 0.6;
+  private readonly maxZoom = 2.4;
 
   private isPanningValue = false;
   private spacePressed = false;
@@ -102,6 +101,27 @@ export class CameraController {
     };
   }
 
+  private clampPosition(): void {
+    const screen = this.getScreenSize();
+    const scale = this.world.scale.x || 1;
+
+    const maxOffsetX = screen.width * 0.75 * scale;
+    const maxOffsetY = screen.height * 0.75 * scale;
+
+    const centerX = (screen.width * (1 - scale)) / 2;
+    const centerY = (screen.height * (1 - scale)) / 2;
+
+    this.world.position.x = Math.max(
+      centerX - maxOffsetX,
+      Math.min(centerX + maxOffsetX, this.world.position.x),
+    );
+
+    this.world.position.y = Math.max(
+      centerY - maxOffsetY,
+      Math.min(centerY + maxOffsetY, this.world.position.y),
+    );
+  }
+
   // Convert browser pointer coordinates into game coordinates.
   private getPointerPosition(
     event: PointerEvent | WheelEvent,
@@ -154,6 +174,8 @@ export class CameraController {
       pointer.x - worldPoint.x * newScale,
       pointer.y - worldPoint.y * newScale,
     );
+
+    this.clampPosition();
   };
 
   // Start camera movement.
@@ -203,6 +225,8 @@ export class CameraController {
 
     this.world.position.x += deltaX;
     this.world.position.y += deltaY;
+
+    this.clampPosition();
 
     this.lastPointer = currentPointer;
   };

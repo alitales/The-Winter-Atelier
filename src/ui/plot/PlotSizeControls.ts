@@ -1,4 +1,3 @@
-
 import {
   ISOMETRIC_GRID_LIMITS,
   type GridSize,
@@ -65,10 +64,6 @@ export class PlotSizeControls {
     );
 
     Object.assign(this.element.style, {
-      position: 'absolute',
-      top: '16px',
-      right: '16px',
-      zIndex: '20',
       display: 'grid',
       gap: '10px',
       minWidth: '190px',

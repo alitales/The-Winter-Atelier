@@ -1,4 +1,3 @@
-
 import { GameLayout } from '../layout/GameLayout';
 import { BottomDock } from '../layout/BottomDock';
 import { UIRouter } from './UIRouter';
@@ -10,8 +9,8 @@ export class UIManager {
   readonly router: UIRouter;
   readonly navigation: BottomDock;
 
+  private readonly actionHandlers = new Map<string, () => void>();
   private mounted = false;
-
   private currentSection = 'editor';
 
   constructor() {
@@ -37,13 +36,6 @@ export class UIManager {
   private registerDefaultScreens(): void {
     const screens = [
       {
-        id: 'house',
-        title: 'Hayalindeki Ev',
-        description:
-          'Kendi evini tasarlayacağın alan burada hazırlanıyor.',
-        icon: '⌂',
-      },
-      {
         id: 'missions',
         title: 'Birlikte Yapılacaklar',
         description:
@@ -56,13 +48,6 @@ export class UIManager {
         description:
           'Aldığın dijital hediyeleri burada saklayacaksın.',
         icon: '☆',
-      },
-      {
-        id: 'dialogue',
-        title: 'Ali ile Konuş',
-        description:
-          'Karakterimle yapacağın diyaloglar burada başlayacak.',
-        icon: '…',
       },
     ];
 
@@ -109,7 +94,17 @@ export class UIManager {
     this.router.register(screen);
   }
 
+  setActionHandler(id: string, handler: () => void): void {
+    this.actionHandlers.set(id, handler);
+  }
+
   navigate(id: string): boolean {
+    const actionHandler = this.actionHandlers.get(id);
+    if (actionHandler) {
+      actionHandler();
+      return true;
+    }
+
     // Ana düzenleme ekranına dön.
     if (id === 'editor') {
       this.router.clear();
@@ -149,6 +144,7 @@ export class UIManager {
   }
 
   destroy(): void {
+    this.actionHandlers.clear();
     this.router.destroy();
     this.navigation.destroy();
 

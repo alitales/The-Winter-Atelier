@@ -1,4 +1,3 @@
-
 import type { UIScreen } from './UIScreen';
 
 export class UIRouter {
@@ -14,7 +13,7 @@ export class UIRouter {
 
   register(screen: UIScreen): void {
     if (this.screens.has(screen.id)) {
-      throw new Error(`Screen already registered: ${screen.id}`);
+      this.unregister(screen.id);
     }
 
     screen.element.hidden = true;

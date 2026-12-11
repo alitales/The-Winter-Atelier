@@ -1,3 +1,13 @@
+@keyframes atelier-lights-twinkle {
+  0%, 100% {
+    opacity: 0.92;
+    filter: drop-shadow(0 2px 5px rgba(255, 190, 85, 0.45));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 2px 9px rgba(255, 205, 105, 0.78));
+  }
+}
 
 .atelier-host {
   position: relative;
@@ -16,7 +26,8 @@
   min-height: 0;
   overflow: hidden;
   isolation: isolate;
-  background: #17212b;
+  background: #141d26;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 .atelier-layout [hidden] {
@@ -36,13 +47,17 @@
   height: 100%;
 }
 
+/* TOP BAR — CARVED WOOD & BRASS */
+
 .atelier-topbar {
   position: absolute;
   inset: 0 0 auto;
   z-index: 10;
   display: flex;
   justify-content: flex-end;
-  padding: 14px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
   pointer-events: none;
 }
 
@@ -50,49 +65,319 @@
   pointer-events: auto;
 }
 
+.atelier-room-header {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 16px;
+  background:
+    radial-gradient(circle at 15% 45%, rgba(255, 164, 72, 0.2), transparent 55%),
+    linear-gradient(180deg, #3c2417 0%, #24150d 60%, #190e08 100%);
+  border: 2px solid #8c5a30;
+  border-radius: 18px 8px 18px 8px;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 1px rgba(245, 204, 134, 0.35),
+    inset 0 2px 6px rgba(255, 198, 120, 0.14);
+  color: #fbe7c2;
+}
+
+.atelier-room-header__title {
+  font-family: Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding-right: 6px;
+  text-shadow: 0 1px 6px rgba(255, 145, 55, 0.3);
+}
+
+.atelier-room-header__btn {
+  padding: 6px 13px;
+  border: 1px solid rgba(240, 192, 118, 0.48);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8f3038 0%, #5e1d23 100%);
+  color: #ffefc9;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 224, 175, 0.28);
+  transition: transform 140ms ease, filter 140ms ease, border-color 140ms ease;
+}
+
+.atelier-room-header__btn:hover {
+  filter: brightness(1.14);
+  border-color: #f7d694;
+  transform: translateY(-1px);
+}
+
+/* HOLIDAY CABIN CATALOG DRAWER — PINE GARLAND, FAIRY LIGHTS & SCULPTED SNOW */
+
 .atelier-tool-panel {
   position: absolute;
   left: 50%;
-  bottom: 100px;
+  bottom: 82px;
   transform: translateX(-50%);
-  width: min(620px, calc(100% - 32px));
-  max-height: 38vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  width: min(600px, calc(100% - 28px));
   z-index: 20;
-
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 8px;
-
-  pointer-events: auto;
-}
-
-.atelier-catalog-panel {
-  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
-.atelier-catalog-panel > * {
-  max-width: 100%;
+.atelier-drawer {
+  position: relative;
+  width: 100%;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 168, 76, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 128, 48, 0.14) 0%, transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 214, 160, 0.025) 0px,
+      rgba(255, 214, 160, 0.025) 22px,
+      rgba(0, 0, 0, 0.08) 22px,
+      rgba(0, 0, 0, 0.08) 24px,
+      rgba(0, 0, 0, 0.03) 24px,
+      rgba(0, 0, 0, 0.03) 46px
+    ),
+    linear-gradient(180deg, #3c2417 0%, #26160d 55%, #170d08 100%);
+  border: 2px solid #8a582e;
+  border-radius: 20px 20px 14px 14px;
+  box-shadow:
+    0 18px 38px rgba(0, 0, 0, 0.62),
+    0 0 28px rgba(255, 145, 55, 0.16),
+    inset 0 0 0 1px rgba(246, 206, 138, 0.34),
+    inset 0 2px 10px rgba(255, 210, 145, 0.12),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  overflow: visible;
   pointer-events: auto;
+  transition: width 180ms ease;
 }
+
+/* Organic sculpted snowdrift + delicate icicles draped over the wooden eave */
+.atelier-drawer::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 8px;
+  right: 8px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 5;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 26' preserveAspectRatio='none'%3E%3Cpath d='M8,12 C28,2 58,4 88,9 C118,14 148,1 186,6 C220,10 250,3 292,8 C332,13 364,2 406,7 C446,12 482,3 522,8 C552,11 576,5 592,12 C584,17 568,15 552,16 C534,17 518,13 498,16 C474,19 456,14 432,16 C406,18 386,13 356,16 C326,19 304,14 276,16 C244,18 220,13 190,16 C158,19 132,14 102,16 C72,18 46,13 24,16 C15,17 10,15 8,12 Z' fill='%23cfe3f5'/%3E%3Cpath d='M10,11 C30,1 60,3 90,8 C120,12 150,0 188,5 C222,9 252,2 294,7 C334,11 366,1 408,6 C448,10 484,2 524,7 C554,10 574,4 590,11 C580,14 564,12 548,13 C530,14 514,11 494,13 C470,15 452,11 428,13 C402,15 382,11 352,13 C322,15 300,11 272,13 C240,15 216,11 186,13 C154,15 128,11 98,13 C68,15 42,11 22,13 C15,14 12,13 10,11 Z' fill='%23ffffff'/%3E%3Cpath d='M78,15 L81,24 L84,15 Z M194,15 L196,22 L198,15 Z M342,15 L345,25 L348,15 Z M478,15 L480,22 L482,15 Z' fill='%23dff1ff' opacity='0.85'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 4px rgba(10, 20, 32, 0.35));
+}
+
+/* Draped pine bough garland, red holly berries, curved wire & warm glowing bulbs */
+.atelier-drawer::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 10px;
+  right: 10px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 4;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 32' preserveAspectRatio='none'%3E%3Cpath d='M6,5 Q102,22 200,7 Q300,24 400,7 Q498,22 594,5' fill='none' stroke='%23163826' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M6,5 Q102,21 200,7 Q300,23 400,7 Q498,21 594,5' fill='none' stroke='%23265c3e' stroke-width='4.2' stroke-dasharray='5 3' stroke-linecap='round'/%3E%3Cpath d='M6,4 Q102,20 200,6 Q300,22 400,6 Q498,20 594,4' fill='none' stroke='%233d7d57' stroke-width='1.8' stroke-dasharray='3 5' stroke-linecap='round'/%3E%3Cpath d='M12,6 Q102,25 200,9 Q300,27 400,9 Q498,25 588,6' fill='none' stroke='%232b1c12' stroke-width='1.2'/%3E%3Ccircle cx='200' cy='7' r='2.6' fill='%23d93848'/%3E%3Ccircle cx='195' cy='9' r='2.1' fill='%23b82534'/%3E%3Ccircle cx='205' cy='9' r='2.1' fill='%23e84a5a'/%3E%3Ccircle cx='400' cy='7' r='2.6' fill='%23d93848'/%3E%3Ccircle cx='395' cy='9' r='2.1' fill='%23b82534'/%3E%3Ccircle cx='405' cy='9' r='2.1' fill='%23e84a5a'/%3E%3Cg%3E%3Ccircle cx='54' cy='15' r='6' fill='%23ffd166' opacity='0.28'/%3E%3Ccircle cx='54' cy='15' r='2.6' fill='%23fff0b3'/%3E%3Ccircle cx='102' cy='19' r='6.5' fill='%23ff6b6b' opacity='0.28'/%3E%3Ccircle cx='102' cy='19' r='2.6' fill='%23ff9e9e'/%3E%3Ccircle cx='150' cy='15' r='6' fill='%23ffd166' opacity='0.28'/%3E%3Ccircle cx='150' cy='15' r='2.6' fill='%23fff0b3'/%3E%3Ccircle cx='250' cy='16' r='6' fill='%237de09e' opacity='0.26'/%3E%3Ccircle cx='250' cy='16' r='2.5' fill='%23c4ffd8'/%3E%3Ccircle cx='300' cy='21' r='7' fill='%23ffba49' opacity='0.34'/%3E%3Ccircle cx='300' cy='21' r='2.8' fill='%23fff3c4'/%3E%3Ccircle cx='350' cy='16' r='6' fill='%23ff6b6b' opacity='0.28'/%3E%3Ccircle cx='350' cy='16' r='2.5' fill='%23ff9e9e'/%3E%3Ccircle cx='450' cy='15' r='6' fill='%23ffd166' opacity='0.28'/%3E%3Ccircle cx='450' cy='15' r='2.6' fill='%23fff0b3'/%3E%3Ccircle cx='498' cy='19' r='6.5' fill='%237cd4ff' opacity='0.26'/%3E%3Ccircle cx='498' cy='19' r='2.5' fill='%23d4f1ff'/%3E%3Ccircle cx='546' cy='15' r='6' fill='%23ffba49' opacity='0.3'/%3E%3Ccircle cx='546' cy='15' r='2.6' fill='%23fff3c4'/%3E%3C/g%3E%3C/svg%3E");
+  animation: atelier-lights-twinkle 3.4s ease-in-out infinite;
+}
+
+.atelier-drawer.is-collapsed {
+  width: auto;
+  border-radius: 999px;
+}
+
+.atelier-drawer.is-collapsed::before,
+.atelier-drawer.is-collapsed::after {
+  display: none;
+}
+
+.atelier-drawer__bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 14px 8px;
+  border-radius: 18px 18px 0 0;
+  border-bottom: 1px solid rgba(235, 180, 106, 0.24);
+  background: linear-gradient(
+    90deg,
+    rgba(130, 38, 46, 0.28),
+    rgba(22, 13, 8, 0.42),
+    rgba(130, 38, 46, 0.28)
+  );
+}
+
+.atelier-drawer.is-collapsed .atelier-drawer__bar {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border-bottom: none;
+  background: transparent;
+}
+
+.atelier-drawer__tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.atelier-drawer__tab {
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #dbc3a0;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.atelier-drawer__tab:hover {
+  color: #fff2d6;
+  background: rgba(255, 170, 82, 0.14);
+}
+
+.atelier-drawer__tab.is-active {
+  background: linear-gradient(180deg, #99333b 0%, #661f25 100%);
+  border-color: rgba(246, 204, 132, 0.72);
+  color: #fff5de;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.35),
+    0 0 12px rgba(255, 152, 62, 0.24),
+    inset 0 1px 0 rgba(255, 228, 180, 0.3);
+}
+
+.atelier-drawer__toggle {
+  padding: 5px 11px;
+  border: 1px solid rgba(235, 180, 106, 0.35);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(84, 52, 30, 0.55), rgba(42, 24, 14, 0.72));
+  color: #edd6b2;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 180, 0.16);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.atelier-drawer__toggle:hover {
+  background: linear-gradient(180deg, rgba(120, 74, 42, 0.65), rgba(62, 36, 20, 0.8));
+  border-color: rgba(245, 204, 134, 0.62);
+  color: #fff5de;
+}
+
+.atelier-drawer__body {
+  padding: 10px 14px 13px;
+  border-radius: 0 0 12px 12px;
+}
+
+.atelier-drawer.is-collapsed .atelier-drawer__body {
+  display: none;
+}
+
+/* BOTTOM NAVIGATION DOCK — CARVED WALNUT & BRASS PLAQUE */
 
 .atelier-bottom-dock {
   position: absolute;
   left: 50%;
   bottom: 12px;
   transform: translateX(-50%);
-  width: min(760px, calc(100% - 32px));
+  width: min(550px, calc(100% - 28px));
   z-index: 25;
 }
+
+.atelier-dock {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 9px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255, 152, 62, 0.18) 0%, transparent 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 214, 160, 0.025) 0px,
+      rgba(255, 214, 160, 0.025) 20px,
+      rgba(0, 0, 0, 0.07) 20px,
+      rgba(0, 0, 0, 0.07) 22px,
+      rgba(0, 0, 0, 0.025) 22px,
+      rgba(0, 0, 0, 0.025) 42px
+    ),
+    linear-gradient(180deg, #3a2316 0%, #20130b 100%);
+  border: 2px solid #8a582e;
+  border-radius: 22px 22px 14px 14px;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.58),
+    0 0 22px rgba(255, 142, 54, 0.14),
+    inset 0 0 0 1px rgba(246, 206, 138, 0.32),
+    inset 0 2px 6px rgba(255, 216, 156, 0.12);
+}
+
+.atelier-dock__item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 5px;
+  border: 1px solid transparent;
+  border-radius: 14px 14px 9px 9px;
+  background: transparent;
+  color: #d8c09e;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 140ms ease;
+}
+
+.atelier-dock__item:hover {
+  background: rgba(255, 168, 82, 0.12);
+  color: #fff3da;
+  transform: translateY(-1px);
+}
+
+.atelier-dock__item.is-active {
+  background: linear-gradient(180deg, #96323a 0%, #611d23 100%);
+  border-color: rgba(246, 204, 132, 0.68);
+  color: #fff5de;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 14px rgba(255, 150, 60, 0.22),
+    inset 0 1px 0 rgba(255, 228, 180, 0.3);
+}
+
+.atelier-dock__icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.atelier-dock__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+/* SCREENS & PLACEHOLDERS */
 
 .atelier-screen-outlet {
   position: absolute;
@@ -114,47 +399,51 @@
   padding: 24px;
   box-sizing: border-box;
   background:
-    radial-gradient(ellipse at 50% 35%, #304354 0%, #1b2936 55%, #121b25 100%);
-  color: #eee6d5;
-  font-family: 'Courier New', monospace;
+    radial-gradient(ellipse at 50% 35%, #382418 0%, #1d140e 60%, #110c08 100%);
+  color: #f7ebd6;
 }
 
 .atelier-feature-screen__content {
-  width: min(480px, 100%);
-  padding: 38px 28px;
+  width: min(460px, 100%);
+  padding: 36px 28px;
   text-align: center;
-  border: 1px solid rgba(220, 196, 145, .3);
-  border-radius: 16px;
-  background: rgba(15, 24, 34, .82);
-  box-shadow: 0 16px 50px rgba(0, 0, 0, .3);
+  border: 2px solid #8a582e;
+  border-radius: 24px 10px 24px 10px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 152, 64, 0.16), transparent 65%),
+    linear-gradient(180deg, #322015 0%, #1c120c 100%);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 1px rgba(246, 206, 138, 0.3);
 }
 
 .atelier-feature-screen__icon {
-  margin-bottom: 18px;
-  color: #e1c18d;
-  font-size: 48px;
+  margin-bottom: 16px;
+  color: #f2c882;
+  font-size: 44px;
 }
 
 .atelier-feature-screen h1 {
-  margin: 0 0 14px;
-  color: #f0d9ae;
-  font-size: clamp(22px, 4vw, 32px);
+  margin: 0 0 12px;
+  color: #fbe5bc;
+  font-size: clamp(22px, 4vw, 30px);
+  font-family: Georgia, serif;
 }
 
 .atelier-feature-screen p {
-  margin: 0 auto 24px;
-  max-width: 360px;
-  color: #c3cbd1;
+  margin: 0 auto 22px;
+  max-width: 340px;
+  color: #dcc9ae;
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.7;
 }
 
 .atelier-feature-screen__status {
   display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid rgba(220, 196, 145, .4);
-  border-radius: 20px;
-  color: #e1c18d;
+  padding: 6px 14px;
+  border: 1px solid rgba(235, 180, 106, 0.45);
+  border-radius: 999px;
+  color: #f2c882;
   font-size: 10px;
   letter-spacing: 2px;
 }
@@ -163,16 +452,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 24px;
-  padding: 11px 22px;
-  border: 1px solid rgba(220, 196, 145, .45);
-  border-radius: 8px;
-  background: rgba(196, 155, 87, .17);
-  color: #ffe5b0;
-  font-family: inherit;
+  margin-top: 22px;
+  padding: 9px 20px;
+  border: 1px solid rgba(235, 180, 106, 0.52);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8f3038 0%, #5e1d23 100%);
+  color: #fff2d6;
+  font: inherit;
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
+
+/* MODAL & SCENE TRANSITION */
 
 .atelier-modal-layer {
   position: absolute;
@@ -185,58 +477,49 @@
   pointer-events: auto;
 }
 
-.atelier-dock {
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: 5px;
-  padding: 7px;
-  border: 1px solid rgba(220, 196, 145, .25);
-  border-radius: 13px;
-  background: rgba(15, 24, 34, .96);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .3);
-}
-
-.atelier-dock__item {
-  flex: 1;
-  min-width: 0;
+.atelier-scene-transition {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 5px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: #c6cbd0;
-  cursor: pointer;
-  transition: background .18s ease, color .18s ease;
+  gap: 8px;
+  background: radial-gradient(circle at 50% 45%, #362014 0%, #140d09 100%);
+  color: #fbe5bc;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
 }
 
-.atelier-dock__item:hover,
-.atelier-dock__item.is-active {
-  background: rgba(196, 155, 87, .17);
-  border-color: rgba(216, 189, 139, .45);
-  color: #ffe5b0;
+.atelier-scene-transition.is-active {
+  opacity: 1;
+  pointer-events: auto;
 }
 
-.atelier-dock__icon {
-  font-size: 19px;
-  line-height: 1;
+.atelier-scene-transition__label {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  letter-spacing: 2px;
+  transform: translateY(6px);
+  transition: transform 240ms ease;
 }
 
-.atelier-dock__label {
-  font-size: 10px;
-  white-space: nowrap;
+.atelier-scene-transition.is-active .atelier-scene-transition__label {
+  transform: translateY(0);
+}
+
+.atelier-scene-transition__sub {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(242, 198, 128, 0.82);
 }
 
 @media (max-width: 700px) {
   .atelier-tool-panel {
-    bottom: 88px;
-    width: calc(100% - 20px);
-    max-height: 34vh;
+    bottom: 72px;
+    width: calc(100% - 16px);
   }
 
   .atelier-bottom-dock {
@@ -246,7 +529,7 @@
 
   .atelier-dock {
     gap: 2px;
-    padding: 5px;
+    padding: 4px;
   }
 
   .atelier-dock__label {

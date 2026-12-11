@@ -1,4 +1,3 @@
-
 import {
   Container,
   Graphics,
@@ -26,6 +25,13 @@ interface AnimatedLight {
   speed: number;
 }
 
+interface RisingPuff {
+  graphic: Graphics;
+  offset: number;
+  xDrift: number;
+  riseSpan: number;
+}
+
 export class PlaceableObject {
   readonly container = new Container();
 
@@ -40,64 +46,89 @@ export class PlaceableObject {
   private readonly baseAlpha: number;
 
   private readonly animatedLights: AnimatedLight[] = [];
+  private readonly risingPuffs: RisingPuff[] = [];
 
   private decorationStyle: DecorationStyle;
+  private isCenteredIso: boolean;
+  private isAnimating = false;
 
   private lampGlow: Graphics | null = null;
+  private fireGlow: Graphics | null = null;
+  private fireFlame: Graphics | null = null;
   private giftGlow: Graphics | null = null;
   private giftLid: Container | null = null;
   private giftLidBaseY = 0;
 
   private star: Graphics | null = null;
+  private ambiencePulse: Graphics | null = null;
 
   private elapsed = 0;
 
   private readonly animate = (ticker: Ticker): void => {
     this.elapsed += ticker.deltaTime;
 
-    // Christmas tree lights.
     for (const light of this.animatedLights) {
       const intensity =
         (Math.sin(
-          this.elapsed * 0.075 * light.speed + light.phase,
+          this.elapsed * 0.08 * light.speed + light.phase,
         ) + 1) / 2;
 
-      light.graphic.alpha = 0.65 + intensity * 0.35;
-
-      const scale = 0.85 + intensity * 0.2;
-
-      light.graphic.scale.set(scale);
+      light.graphic.alpha = 0.45 + intensity * 0.55;
+      light.graphic.scale.set(0.85 + intensity * 0.25);
     }
 
-    // Tree topper.
     if (this.star) {
       const pulse =
-        (Math.sin(this.elapsed * 0.055) + 1) / 2;
+        (Math.sin(this.elapsed * 0.065) + 1) / 2;
 
       this.star.alpha = 0.7 + pulse * 0.3;
-      this.star.scale.set(0.9 + pulse * 0.2);
+      this.star.scale.set(0.88 + pulse * 0.24);
+      this.star.rotation = Math.sin(this.elapsed * 0.025) * 0.1;
     }
 
-    // Warm street lamp light.
     if (this.lampGlow) {
       this.lampGlow.alpha =
-        0.72 + Math.sin(this.elapsed * 0.035) * 0.12;
+        0.65 + Math.sin(this.elapsed * 0.045) * 0.2;
     }
 
-    // Gift opening animation.
-    const giftPhase = (this.elapsed % 480) / 480;
+    if (this.fireGlow && this.fireFlame) {
+      const flicker =
+        Math.sin(this.elapsed * 0.19) * 0.5 +
+        Math.sin(this.elapsed * 0.31) * 0.5;
+      this.fireGlow.alpha = 0.72 + flicker * 0.18;
+      this.fireFlame.scale.set(
+        0.94 + flicker * 0.08,
+        0.92 + flicker * 0.14,
+      );
+    }
 
+    if (this.ambiencePulse) {
+      const wave = (Math.sin(this.elapsed * 0.04) + 1) / 2;
+      this.ambiencePulse.alpha = 0.28 + wave * 0.42;
+      this.ambiencePulse.scale.set(0.92 + wave * 0.14);
+    }
+
+    for (const puff of this.risingPuffs) {
+      const cycle = ((this.elapsed * 0.0045 + puff.offset) % 1 + 1) % 1;
+      puff.graphic.position.set(
+        Math.sin(cycle * Math.PI * 2 + puff.offset * 6) * puff.xDrift,
+        -cycle * puff.riseSpan,
+      );
+      const fade = Math.sin(cycle * Math.PI);
+      puff.graphic.alpha = fade * 0.55;
+      puff.graphic.scale.set(0.75 + cycle * 0.5);
+    }
+
+    const giftPhase = (this.elapsed % 480) / 480;
     let opening = 0;
 
     if (giftPhase > 0.72 && giftPhase < 0.9) {
       const progress = (giftPhase - 0.72) / 0.18;
-
       opening = Math.sin(progress * Math.PI);
     }
 
     if (this.giftLid) {
       this.giftLid.rotation = -0.85 * opening;
-
       this.giftLid.position.y =
         this.giftLidBaseY - opening * 5;
     }
@@ -115,10 +146,12 @@ export class PlaceableObject {
     isPreview = false,
     decorationStyle: DecorationStyle = 'tree-lights',
     objectScale = 1,
+    isCenteredIso = false,
   ) {
     this.ticker = ticker;
-    this.baseAlpha = isPreview ? 0.7 : 1;
+    this.baseAlpha = isPreview ? 0.72 : 1;
     this.decorationStyle = decorationStyle;
+    this.isCenteredIso = isCenteredIso;
 
     this.container.label = isPreview
       ? 'placement-preview'
@@ -128,17 +161,11 @@ export class PlaceableObject {
 
     this.sprite = new Sprite(texture);
 
-    this.sprite.anchor.set(0.5, 0.92);
     this.sprite.scale.set(objectScale);
-
     this.shadow.scale.set(objectScale);
     this.glowLayer.scale.set(objectScale);
     this.decorationLayer.scale.set(objectScale);
 
-    // Ground shadow.
-    this.createShadow(texture);
-
-    // Selection indicator.
     this.selectionGraphic
       .moveTo(0, -16)
       .lineTo(32, 0)
@@ -159,30 +186,31 @@ export class PlaceableObject {
     );
 
     this.setPosition(position, screenPosition);
-
+    this.updateAnchorAndShadow(texture);
     this.createDecorations(texture);
-
-    this.ticker.add(this.animate);
+    this.syncAnimationLoop();
   }
 
   setPosition(
-    position: GridPosition,
+    _position: GridPosition,
     screenPosition: ScreenPosition,
   ): void {
     this.container.position.set(
-      screenPosition.x,
-      screenPosition.y,
+      Math.round(screenPosition.x),
+      Math.round(screenPosition.y),
     );
 
-    this.container.zIndex = position.column + position.row;
+    this.container.zIndex = Math.round(screenPosition.y * 10);
   }
 
   setTexture(
     texture: Texture,
     decorationStyle: DecorationStyle = this.decorationStyle,
     objectScale = 1,
+    isCenteredIso = this.isCenteredIso,
   ): void {
     this.sprite.texture = texture;
+    this.isCenteredIso = isCenteredIso;
 
     this.sprite.scale.set(objectScale);
     this.shadow.scale.set(objectScale);
@@ -192,8 +220,9 @@ export class PlaceableObject {
     this.decorationStyle = decorationStyle;
 
     this.clearDecorations();
-    this.createShadow(texture);
+    this.updateAnchorAndShadow(texture);
     this.createDecorations(texture);
+    this.syncAnimationLoop();
   }
 
   setSelected(selected: boolean): void {
@@ -211,16 +240,92 @@ export class PlaceableObject {
   }
 
   destroy(): void {
-    this.ticker.remove(this.animate);
+    if (this.isAnimating) {
+      this.ticker.remove(this.animate);
+      this.isAnimating = false;
+    }
 
     this.animatedLights.length = 0;
+    this.risingPuffs.length = 0;
 
     this.container.destroy({
       children: true,
     });
   }
 
-  // Soft ground shadow.
+  private shouldAnimate(style: DecorationStyle): boolean {
+    return (
+      style === 'tree-lights' ||
+      style === 'holiday-garland' ||
+      style === 'street-lamp' ||
+      style === 'fireplace-fire' ||
+      style === 'steam-warmth' ||
+      style === 'cozy-ambience' ||
+      style === 'gift-animation'
+    );
+  }
+
+  private syncAnimationLoop(): void {
+    const needsAnimation = this.shouldAnimate(this.decorationStyle);
+
+    if (needsAnimation && !this.isAnimating) {
+      this.ticker.add(this.animate);
+      this.isAnimating = true;
+    } else if (!needsAnimation && this.isAnimating) {
+      this.ticker.remove(this.animate);
+      this.isAnimating = false;
+    }
+  }
+
+  private updateAnchorAndShadow(texture: Texture): void {
+    if (this.decorationStyle === 'foundation') {
+      this.sprite.anchor.set(0.5, 0.5);
+      this.createFoundationBase();
+      return;
+    }
+
+    if (this.decorationStyle === 'rug' || this.isCenteredIso) {
+      this.sprite.anchor.set(0.5, 0.5);
+      this.shadow.clear();
+      return;
+    }
+
+    this.sprite.anchor.set(0.5, 0.92);
+    this.createShadow(texture);
+  }
+
+  private createFoundationBase(): void {
+    this.shadow.clear();
+    this.shadow.position.set(0, 0);
+
+    this.shadow
+      .poly([
+        0, -14,
+        33, 2,
+        0, 21,
+        -33, 2,
+      ])
+      .fill({ color: 0x0f1a26, alpha: 0.24 });
+
+    this.shadow
+      .poly([
+        -31, 0,
+        0, 15,
+        0, 19,
+        -31, 4,
+      ])
+      .fill(0x556669);
+
+    this.shadow
+      .poly([
+        0, 15,
+        31, 0,
+        31, 4,
+        0, 19,
+      ])
+      .fill(0x3f4e52);
+  }
+
   private createShadow(texture: Texture): void {
     this.shadow.clear();
 
@@ -248,30 +353,135 @@ export class PlaceableObject {
         this.createChristmasDecorations(texture);
         break;
 
+      case 'holiday-garland':
+        this.createHolidayGarlandDecorations();
+        break;
+
       case 'street-lamp':
         this.createStreetLampGlow(texture);
+        break;
+
+      case 'fireplace-fire':
+        this.createFireplaceGlow();
+        break;
+
+      case 'steam-warmth':
+        this.createSteamWarmth();
+        break;
+
+      case 'cozy-ambience':
+        this.createCozyAmbience();
         break;
 
       case 'gift-animation':
         this.createGiftAnimation(texture);
         break;
 
+      case 'foundation':
+      case 'rug':
       case 'none':
         break;
     }
   }
 
-  // Natural Christmas light distribution.
-  private createChristmasDecorations(texture: Texture): void {
-    const width = texture.width;
-    const height = texture.height;
+  private createHolidayGarlandDecorations(): void {
+    const colors = [0xff5c65, 0xffd166, 0x75d5ff, 0x85e09b];
+    const positions = [
+      { x: -14, y: -38 },
+      { x: -5, y: -35 },
+      { x: 5, y: -35 },
+      { x: 14, y: -38 },
+    ];
 
-    const top = -height * 0.92;
+    positions.forEach((pt, idx) => {
+      const color = colors[idx % colors.length]!;
+      const bulb = new Graphics();
+      bulb.circle(0, 0, 3.4).fill({ color, alpha: 0.18 });
+      bulb.circle(0, 0, 1.7).fill(color);
+      bulb.position.set(pt.x, pt.y);
+      this.decorationLayer.addChild(bulb);
+
+      this.animatedLights.push({
+        graphic: bulb,
+        phase: idx * 1.25,
+        speed: 0.9 + (idx % 2) * 0.25,
+      });
+    });
+
+    const star = new Graphics();
+    star.circle(0, 0, 5).fill({ color: 0xffe07d, alpha: 0.18 });
+    star
+      .rect(-1, -4, 2, 8)
+      .rect(-4, -1, 8, 2)
+      .rect(-2, -2, 4, 4)
+      .fill(0xffe18a);
+    star.position.set(0, -48);
+
+    this.star = star;
+    this.decorationLayer.addChild(star);
+  }
+
+  private createSteamWarmth(): void {
+    const puffOffsets = [0, 0.33, 0.66];
+    puffOffsets.forEach((offset, idx) => {
+      const puff = new Graphics();
+      puff.circle(0, 0, 3.2).fill({ color: 0xf7fbff, alpha: 0.45 });
+      puff.position.set(0, -24);
+      this.decorationLayer.addChild(puff);
+
+      this.risingPuffs.push({
+        graphic: puff,
+        offset,
+        xDrift: 3.5 + idx * 0.8,
+        riseSpan: 14,
+      });
+    });
+  }
+
+  private createCozyAmbience(): void {
+    const pulse = new Graphics();
+    pulse.circle(0, 0, 12).fill({ color: 0xffd278, alpha: 0.14 });
+    pulse.circle(0, 0, 5).fill({ color: 0xfff0b8, alpha: 0.28 });
+    pulse.position.set(0, -26);
+
+    this.ambiencePulse = pulse;
+    this.glowLayer.addChild(pulse);
+  }
+
+  private createFireplaceGlow(): void {
+    const glow = new Graphics();
+
+    glow.circle(0, 0, 52).fill({ color: 0xff8c3a, alpha: 0.08 });
+    glow.circle(0, 0, 30).fill({ color: 0xffb347, alpha: 0.14 });
+    glow.circle(0, 0, 14).fill({ color: 0xffe08a, alpha: 0.22 });
+    glow.position.set(0, -14);
+
+    this.fireGlow = glow;
+    this.glowLayer.addChild(glow);
+
+    const flame = new Graphics();
+    flame.rect(-7, -11, 14, 11).fill(0xe85d2a);
+    flame.rect(-5, -14, 10, 11).fill(0xff9f38);
+    flame.rect(-3, -9, 6, 7).fill(0xffe680);
+    flame.position.set(0, -10);
+
+    this.fireFlame = flame;
+    this.decorationLayer.addChild(flame);
+  }
+
+  private createChristmasDecorations(texture: Texture): void {
+    const rawHeight = texture.height;
+    const scaleFactor =
+      rawHeight >= 220 ? 1.25 : rawHeight >= 185 ? 1.0 : 0.78;
+
+    const treeBottomY = -10;
+    const foliageHeight = 44 * scaleFactor;
+    const treeTopY = treeBottomY - foliageHeight;
 
     const tiers = [
-      { y: 0.30, span: 0.13 },
-      { y: 0.51, span: 0.19 },
-      { y: 0.72, span: 0.24 },
+      { yRatio: 0.34, halfWidth: 7 * scaleFactor },
+      { yRatio: 0.60, halfWidth: 11.5 * scaleFactor },
+      { yRatio: 0.85, halfWidth: 16 * scaleFactor },
     ];
 
     const colors = [
@@ -283,19 +493,15 @@ export class PlaceableObject {
     ];
 
     const garland = new Graphics();
-
     let lightIndex = 0;
 
     for (const tier of tiers) {
-      const span = width * tier.span;
-      const baseY = top + height * tier.y;
-      const droop = height * 0.025;
+      const baseY = treeTopY + foliageHeight * tier.yRatio;
+      const droop = 2.2 * scaleFactor;
 
-      // Draw a natural curved garland using short segments.
       for (let step = 0; step <= 8; step++) {
         const t = step / 8;
-
-        const x = -span + 2 * span * t;
+        const x = -tier.halfWidth + 2 * tier.halfWidth * t;
         const y = baseY + Math.sin(t * Math.PI) * droop;
 
         if (step === 0) {
@@ -306,37 +512,28 @@ export class PlaceableObject {
       }
 
       garland.stroke({
-        color: 0xd6ad59,
-        width: 2,
+        color: 0xe6be6a,
+        width: 1.1,
+        alpha: 0.65,
       });
 
-      // Add small bulbs along the garland.
       for (let step = 1; step < 8; step += 2) {
         const t = step / 8;
-
-        const x = -span + 2 * span * t;
+        const x = -tier.halfWidth + 2 * tier.halfWidth * t;
         const y = baseY + Math.sin(t * Math.PI) * droop;
-
         const color = colors[lightIndex % colors.length]!;
 
         const bulb = new Graphics();
-
-        bulb
-          .circle(0, 0, 5)
-          .fill({ color, alpha: 0.16 });
-
-        bulb
-          .circle(0, 0, 2.4)
-          .fill(color);
-
+        bulb.circle(0, 0, 2.8 * scaleFactor).fill({ color, alpha: 0.14 });
+        bulb.circle(0, 0, 1.5 * scaleFactor).fill(color);
         bulb.position.set(x, y);
 
         this.decorationLayer.addChild(bulb);
 
         this.animatedLights.push({
           graphic: bulb,
-          phase: lightIndex * 1.3,
-          speed: 0.85 + (lightIndex % 3) * 0.2,
+          phase: lightIndex * 1.15,
+          speed: 0.85 + (lightIndex % 3) * 0.25,
         });
 
         lightIndex++;
@@ -345,156 +542,88 @@ export class PlaceableObject {
 
     this.decorationLayer.addChild(garland);
 
-    // Glowing tree topper.
     const star = new Graphics();
-
+    star.circle(0, 0, 4.5 * scaleFactor).fill({ color: 0xffe07d, alpha: 0.14 });
     star
-      .rect(-2, -8, 4, 16)
-      .rect(-8, -2, 16, 4)
-      .rect(-4, -4, 8, 8)
-      .fill(0xffe18a);
-
-    star
+      .rect(-1, -3.5, 2, 7)
+      .rect(-3.5, -1, 7, 2)
       .rect(-2, -2, 4, 4)
-      .fill(0xfff7d6);
-
-    star.position.set(
-      0,
-      top + height * 0.055,
-    );
+      .fill(0xffe18a);
+    star.rect(-1, -1, 2, 2).fill(0xfffbe0);
+    star.position.set(0, treeTopY - 2);
 
     this.star = star;
-
     this.decorationLayer.addChild(star);
   }
 
-  // Warm light surrounding street lamps.
   private createStreetLampGlow(texture: Texture): void {
     const glow = new Graphics();
+    const radius = this.isCenteredIso ? 44 : texture.width * 0.55;
 
-    const radius = texture.width * 0.45;
-
-    glow
-      .circle(0, 0, radius)
-      .fill({
-        color: 0xffc66d,
-        alpha: 0.06,
-      });
-
-    glow
-      .circle(0, 0, radius * 0.65)
-      .fill({
-        color: 0xffc66d,
-        alpha: 0.10,
-      });
-
-    glow
-      .circle(0, 0, radius * 0.32)
-      .fill({
-        color: 0xffe1a0,
-        alpha: 0.15,
-      });
+    glow.circle(0, 0, radius).fill({ color: 0xffc66d, alpha: 0.08 });
+    glow.circle(0, 0, radius * 0.65).fill({ color: 0xffc66d, alpha: 0.14 });
+    glow.circle(0, 0, radius * 0.32).fill({ color: 0xffe1a0, alpha: 0.22 });
 
     glow.position.set(
       0,
-      -texture.height * 0.62,
+      this.isCenteredIso ? -46 : -texture.height * 0.65,
     );
 
     this.lampGlow = glow;
-
     this.glowLayer.addChild(glow);
   }
 
-  // Small gift opening animation.
   private createGiftAnimation(texture: Texture): void {
     const width = texture.width;
     const height = texture.height;
 
     const glow = new Graphics();
-
-    glow
-      .circle(
-        0,
-        0,
-        width * 0.28,
-      )
-      .fill({
-        color: 0xffd166,
-        alpha: 0.20,
-      });
-
-    glow.position.set(
-      0,
-      -height * 0.78,
-    );
+    glow.circle(0, 0, width * 0.28).fill({ color: 0xffd166, alpha: 0.20 });
+    glow.position.set(0, -height * 0.78);
 
     this.giftGlow = glow;
-
     this.glowLayer.addChild(glow);
 
-    // Animated lid.
     const lid = new Container();
-
-    lid.position.set(
-      0,
-      -height * 0.78,
-    );
+    lid.position.set(0, -height * 0.78);
 
     const lidGraphic = new Graphics();
-
     lidGraphic
-      .rect(
-        -width * 0.24,
-        -height * 0.055,
-        width * 0.48,
-        height * 0.11,
-      )
+      .rect(-width * 0.24, -height * 0.055, width * 0.48, height * 0.11)
       .fill(0xc9344c);
 
     lidGraphic
-      .rect(
-        -width * 0.035,
-        -height * 0.055,
-        width * 0.07,
-        height * 0.11,
-      )
+      .rect(-width * 0.035, -height * 0.055, width * 0.07, height * 0.11)
       .fill(0xffd166);
 
     lidGraphic
-      .rect(
-        -width * 0.27,
-        -height * 0.055,
-        width * 0.54,
-        height * 0.035,
-      )
+      .rect(-width * 0.27, -height * 0.055, width * 0.54, height * 0.035)
       .fill(0xffd166);
 
     lid.addChild(lidGraphic);
 
     this.giftLid = lid;
     this.giftLidBaseY = lid.position.y;
-
     this.decorationLayer.addChild(lid);
   }
 
   private clearDecorations(): void {
     for (const child of this.decorationLayer.removeChildren()) {
-      child.destroy({
-        children: true,
-      });
+      child.destroy({ children: true });
     }
 
     for (const child of this.glowLayer.removeChildren()) {
-      child.destroy({
-        children: true,
-      });
+      child.destroy({ children: true });
     }
 
     this.animatedLights.length = 0;
-
+    this.risingPuffs.length = 0;
     this.lampGlow = null;
+    this.fireGlow = null;
+    this.fireFlame = null;
     this.giftGlow = null;
     this.giftLid = null;
     this.star = null;
+    this.ambiencePulse = null;
   }
 }

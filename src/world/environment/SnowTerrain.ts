@@ -40,17 +40,17 @@ interface SlabRect {
 }
 
 const SNOW_PALETTE = {
-  bases: [0xecf4fb, 0xe8f1f9, 0xf0f7fc, 0xe5eff8] as readonly number[],
-  rippleLight: 0xddeaf6,
-  rippleShadow: 0xd1e2f2,
-  driftShadow: 0xc2d7ec,
-  driftBody: 0xf6faff,
+  bases: [0xe8f2fb, 0xe3eef9, 0xedf6fd, 0xdfe9f5] as readonly number[],
+  rippleLight: 0xd7e6f5,
+  rippleShadow: 0xc6daef,
+  driftShadow: 0xb7cde6,
+  driftBody: 0xf7fbff,
   driftCrest: 0xffffff,
   speckLight: 0xffffff,
-  speckShade: 0xd5e4f3,
+  speckShade: 0xc8dced,
   iceCore: 0xffffff,
-  iceGlow: 0x9bd6f4,
-  iceSoft: 0xc8e8fb,
+  iceGlow: 0x8fd0f2,
+  iceSoft: 0xbce3f8,
 } as const;
 
 const STONE_MORTAR_COLOR = 0x454f5e;
@@ -67,32 +67,27 @@ const STONE_TONES: readonly ToneSet[] = [
 ];
 
 const STONE_LAYOUTS: readonly (readonly SlabRect[])[] = [
-  // Large left flagstone + two stacked right flagstones (T-junction only)
   [
     { u0: 0.0, v0: 0.0, u1: 0.58, v1: 1.0 },
     { u0: 0.58, v0: 0.0, u1: 1.0, v1: 0.48 },
     { u0: 0.58, v0: 0.48, u1: 1.0, v1: 1.0 },
   ],
-  // Large top flagstone + two lower flagstones (T-junction only)
   [
     { u0: 0.0, v0: 0.0, u1: 1.0, v1: 0.52 },
     { u0: 0.0, v0: 0.52, u1: 0.46, v1: 1.0 },
     { u0: 0.46, v0: 0.52, u1: 1.0, v1: 1.0 },
   ],
-  // Staggered ashlar flagstones (zero X-intersections)
   [
     { u0: 0.0, v0: 0.0, u1: 0.62, v1: 0.48 },
     { u0: 0.62, v0: 0.0, u1: 1.0, v1: 0.48 },
     { u0: 0.0, v0: 0.48, u1: 0.36, v1: 1.0 },
     { u0: 0.36, v0: 0.48, u1: 1.0, v1: 1.0 },
   ],
-  // Two stacked left flagstones + large right flagstone (T-junction only)
   [
     { u0: 0.0, v0: 0.0, u1: 0.44, v1: 0.56 },
     { u0: 0.0, v0: 0.56, u1: 0.44, v1: 1.0 },
     { u0: 0.44, v0: 0.0, u1: 1.0, v1: 1.0 },
   ],
-  // Mirrored staggered ashlar flagstones (zero X-intersections)
   [
     { u0: 0.0, v0: 0.0, u1: 0.36, v1: 0.54 },
     { u0: 0.36, v0: 0.0, u1: 1.0, v1: 0.54 },
@@ -285,7 +280,6 @@ function drawSlabLighting(
   const du = Math.min(0.035, (u1 - u0) * 0.14);
   const dv = Math.min(0.035, (v1 - v0) * 0.14);
 
-  // Top-left sunlit edges (consistent NW light source)
   drawIsoPixelLine(
     g,
     cx,
@@ -309,7 +303,6 @@ function drawSlabLighting(
     highlightAlpha * 0.72,
   );
 
-  // Bottom-right subtle ground-plane shadow edges
   drawIsoPixelLine(
     g,
     cx,
@@ -345,15 +338,18 @@ export function drawSnowTile(
   const baseColor = pick(SNOW_PALETTE.bases, regionTone);
   fillBaseDiamond(g, cx, cy, baseColor);
 
-  // Soft wind-sculpted shallow snow undulations
+  // Subtle sunlit frost tint on upper-left half & cool shade on lower-right half
+  fillIsoQuad(g, cx, cy, 0.08, 0.08, 0.52, 0.52, SNOW_PALETTE.driftCrest, 0.28);
+  fillIsoQuad(g, cx, cy, 0.48, 0.48, 0.94, 0.94, SNOW_PALETTE.rippleShadow, 0.25);
+
   const rippleRoll = hash2D(gridX, gridY, 23);
-  if (rippleRoll > 0.34) {
-    const ru = 0.24 + hash2D(gridX, gridY, 29) * 0.48;
-    const rv = 0.24 + hash2D(gridX, gridY, 31) * 0.48;
+  if (rippleRoll > 0.28) {
+    const ru = 0.22 + hash2D(gridX, gridY, 29) * 0.52;
+    const rv = 0.22 + hash2D(gridX, gridY, 31) * 0.52;
     const [rx, ry] = isoPoint(cx, cy, ru, rv);
     const dx = rx - Math.round(cx);
     const dy = ry - Math.round(cy);
-    const width = 8 + Math.floor(hash2D(gridX, gridY, 37) * 7);
+    const width = 9 + Math.floor(hash2D(gridX, gridY, 37) * 7);
 
     drawClippedPixelStrip(
       g,
@@ -364,7 +360,7 @@ export function drawSnowTile(
       width,
       2,
       SNOW_PALETTE.rippleLight,
-      0.75,
+      0.8,
     );
     drawClippedPixelStrip(
       g,
@@ -375,23 +371,21 @@ export function drawSnowTile(
       Math.max(4, width - 4),
       1,
       SNOW_PALETTE.rippleShadow,
-      0.65,
+      0.72,
     );
   }
 
-  // Natural small snowdrifts with top-left highlight & bottom-right shadow
   const driftRoll = hash2D(gridX, gridY, 41);
-  if (driftRoll > 0.62) {
-    const du = 0.3 + hash2D(gridX, gridY, 43) * 0.38;
-    const dv = 0.3 + hash2D(gridX, gridY, 47) * 0.38;
+  if (driftRoll > 0.52) {
+    const du = 0.28 + hash2D(gridX, gridY, 43) * 0.42;
+    const dv = 0.28 + hash2D(gridX, gridY, 47) * 0.42;
     const [px, py] = isoPoint(cx, cy, du, dv);
     const dx = px - Math.round(cx);
     const dy = py - Math.round(cy);
-    const wide = hash2D(gridX, gridY, 53) > 0.5;
-    const w = wide ? 10 : 8;
+    const wide = hash2D(gridX, gridY, 53) > 0.45;
+    const w = wide ? 11 : 9;
     const half = Math.floor(w / 2);
 
-    // Bottom-right soft shadow crescent
     drawClippedPixelStrip(
       g,
       cx,
@@ -401,7 +395,7 @@ export function drawSnowTile(
       w - 1,
       1,
       SNOW_PALETTE.driftShadow,
-      0.85,
+      0.88,
     );
     drawClippedPixelStrip(
       g,
@@ -412,10 +406,9 @@ export function drawSnowTile(
       Math.max(4, w - 4),
       1,
       SNOW_PALETTE.rippleLight,
-      0.7,
+      0.75,
     );
 
-    // Snowdrift body
     drawClippedPixelStrip(
       g,
       cx,
@@ -425,7 +418,7 @@ export function drawSnowTile(
       w,
       1,
       SNOW_PALETTE.driftBody,
-      0.95,
+      0.96,
     );
     drawClippedPixelStrip(
       g,
@@ -436,10 +429,9 @@ export function drawSnowTile(
       w - 2,
       1,
       SNOW_PALETTE.driftBody,
-      0.95,
+      0.96,
     );
 
-    // Crisp sunlit top-left crest
     drawClippedPixelStrip(
       g,
       cx,
@@ -453,16 +445,15 @@ export function drawSnowTile(
     );
   }
 
-  // Subtle retro pixel snow grain & light reflections
-  const grainCount = 2 + Math.floor(hash2D(gridX, gridY, 59) * 3);
+  const grainCount = 3 + Math.floor(hash2D(gridX, gridY, 59) * 3);
   for (let i = 0; i < grainCount; i++) {
-    const gu = 0.16 + hash2D(gridX, gridY, 61 + i * 7) * 0.68;
-    const gv = 0.16 + hash2D(gridX, gridY, 67 + i * 7) * 0.68;
+    const gu = 0.15 + hash2D(gridX, gridY, 61 + i * 7) * 0.7;
+    const gv = 0.15 + hash2D(gridX, gridY, 67 + i * 7) * 0.7;
     const [gxPx, gyPx] = isoPoint(cx, cy, gu, gv);
     const dx = gxPx - Math.round(cx);
     const dy = gyPx - Math.round(cy);
-    const isHighlight = hash2D(gridX, gridY, 71 + i * 7) > 0.45;
-    const speckW = hash2D(gridX, gridY, 73 + i * 7) > 0.55 ? 2 : 1;
+    const isHighlight = hash2D(gridX, gridY, 71 + i * 7) > 0.42;
+    const speckW = hash2D(gridX, gridY, 73 + i * 7) > 0.5 ? 2 : 1;
 
     drawClippedPixelStrip(
       g,
@@ -473,30 +464,29 @@ export function drawSnowTile(
       speckW,
       1,
       isHighlight ? SNOW_PALETTE.speckLight : SNOW_PALETTE.speckShade,
-      isHighlight ? 0.9 : 0.75,
+      isHighlight ? 0.92 : 0.78,
     );
   }
 
-  // Delicate frost & ice crystal glints
   const crystalRoll = hash2D(gridX, gridY, 83);
-  if (crystalRoll > 0.7) {
-    const cu = 0.22 + hash2D(gridX, gridY, 89) * 0.56;
-    const cv = 0.22 + hash2D(gridX, gridY, 97) * 0.56;
+  if (crystalRoll > 0.62) {
+    const cu = 0.2 + hash2D(gridX, gridY, 89) * 0.6;
+    const cv = 0.2 + hash2D(gridX, gridY, 97) * 0.6;
     const [ix, iy] = isoPoint(cx, cy, cu, cv);
     const dx = ix - Math.round(cx);
     const dy = iy - Math.round(cy);
 
     if (isInsideDiamond(dx, dy, 4)) {
-      const fullStar = crystalRoll > 0.86;
+      const fullStar = crystalRoll > 0.82;
       if (fullStar) {
         g.rect(ix - 1, iy, 1, 1)
           .rect(ix + 1, iy, 1, 1)
           .rect(ix, iy - 1, 1, 1)
           .rect(ix, iy + 1, 1, 1)
-          .fill({ color: SNOW_PALETTE.iceGlow, alpha: 0.8 });
+          .fill({ color: SNOW_PALETTE.iceGlow, alpha: 0.85 });
         g.rect(ix, iy, 1, 1).fill(SNOW_PALETTE.iceCore);
       } else {
-        g.rect(ix + 1, iy, 1, 1).fill({ color: SNOW_PALETTE.iceSoft, alpha: 0.9 });
+        g.rect(ix + 1, iy, 1, 1).fill({ color: SNOW_PALETTE.iceSoft, alpha: 0.92 });
         g.rect(ix, iy, 1, 1).fill(SNOW_PALETTE.iceCore);
       }
     }
@@ -510,7 +500,6 @@ export function drawStoneTile(
   gridX: number,
   gridY: number,
 ): void {
-  // Thin mortar bed
   fillBaseDiamond(g, cx, cy, STONE_MORTAR_COLOR);
 
   const layoutIndex = Math.floor(
@@ -533,7 +522,6 @@ export function drawStoneTile(
     fillIsoQuad(g, cx, cy, u0, v0, u1, v1, tone.base);
     drawSlabLighting(g, cx, cy, u0, v0, u1, v1, tone, 0.78, 0.72);
 
-    // Subtle mineral surface patch for tactile stone texture
     const patchRoll = hash2D(gridX, gridY, slabSalt + 5);
     if (patchRoll > 0.35) {
       const pu = u0 + 0.08 + hash2D(gridX, gridY, slabSalt + 7) * Math.max(0.05, u1 - u0 - 0.16);
@@ -543,7 +531,6 @@ export function drawStoneTile(
       g.rect(px, py, 2, 1).fill({ color: patchColor, alpha: 0.45 });
     }
 
-    // Small weathered pits / surface flecks
     const speckCount = 1 + Math.floor(hash2D(gridX, gridY, slabSalt + 13) * 2);
     for (let s = 0; s < speckCount; s++) {
       const su = u0 + 0.06 + hash2D(gridX, gridY, slabSalt + 17 + s * 3) * Math.max(0.04, u1 - u0 - 0.12);
@@ -556,7 +543,6 @@ export function drawStoneTile(
       });
     }
 
-    // Natural hairline crack on selected slabs (strictly contained inside slab)
     const crackRoll = hash2D(gridX, gridY, slabSalt + 29);
     const slabW = u1 - u0;
     const slabH = v1 - v0;
@@ -573,14 +559,12 @@ export function drawStoneTile(
       drawIsoPixelLine(g, cx, cy, midU, midV, endU, endV, STONE_CRACK_COLOR, 0.65);
     }
 
-    // Subtle worn corner chip on occasional slabs
     if (hash2D(gridX, gridY, slabSalt + 43) > 0.78) {
       const [chipX, chipY] = isoPoint(cx, cy, u1 - 0.015, v1 - 0.015);
       g.rect(chipX, chipY, 1, 1).fill({ color: STONE_MORTAR_COLOR, alpha: 0.9 });
     }
   }
 
-  // Sparse frost dust tucked near a mortar seam for winter atmosphere
   if (hash2D(gridX, gridY, 199) > 0.76) {
     const firstSlab = layout[0] as SlabRect;
     const fu = firstSlab.u1 < 0.9 ? firstSlab.u1 : 0.5;
@@ -605,7 +589,6 @@ export function drawWoodTile(
   gridX: number,
   gridY: number,
 ): void {
-  // Deep shadow gap beneath planks
   fillBaseDiamond(g, cx, cy, WOOD_SEAM_COLOR);
 
   const plankCount = 4;
@@ -620,7 +603,6 @@ export function drawWoodTile(
     const v1 = (p + 1) * bandStep - vSeamHalf;
     const plankSalt = 211 + p * 37;
 
-    // Staggered butt-joint placement keeps boards continuous across tile edges
     const splitRoll = hash2D(gridX, gridY, plankSalt);
     const hasSplit = splitRoll > 0.22;
     const baseOffset = ((p * 2 + (gridY & 1)) % 4) * 0.14;
@@ -662,7 +644,6 @@ export function drawWoodTile(
 
       fillIsoQuad(g, cx, cy, seg.u0, v0, seg.u1, v1, tone.base);
 
-      // Clean flat lighting along plank edges (light from top-left)
       drawIsoPixelLine(
         g,
         cx,
@@ -686,7 +667,6 @@ export function drawWoodTile(
         0.68,
       );
 
-      // Subtle bevel highlight/shade at butt-joint board ends
       if (seg.hasLeftEnd) {
         drawIsoPixelLine(
           g,
@@ -714,7 +694,6 @@ export function drawWoodTile(
         );
       }
 
-      // Natural wood grain streaks running parallel to the plank
       const grainCount = segLen > 0.45 ? 2 : 1;
       for (let gr = 0; gr < grainCount; gr++) {
         const gStartU =
@@ -740,7 +719,6 @@ export function drawWoodTile(
         }
       }
 
-      // Sparse, understated organic wood knot (max one per tile)
       if (
         !tileHasKnot &&
         segLen >= 0.36 &&
@@ -756,7 +734,6 @@ export function drawWoodTile(
         g.rect(kx, ky - 1, 1, 1).fill({ color: tone.accent, alpha: 0.7 });
       }
 
-      // Carpentry nail heads anchored cleanly near board butt-joints
       if (seg.hasRightEnd && segLen >= 0.18) {
         const nailU = seg.u1 - 0.06;
         const [nx1, ny1] = isoPoint(cx, cy, nailU, v0 + 0.055);
@@ -781,7 +758,6 @@ export function drawPathTile(
   gridX: number,
   gridY: number,
 ): void {
-  // Compacted earth / mortar bed between interlocking paving stones
   fillBaseDiamond(g, cx, cy, PATH_MORTAR_COLOR);
 
   const rowCount = 4;
@@ -795,7 +771,6 @@ export function drawPathTile(
     const v0 = vBase0 + vJointHalf;
     const v1 = vBase1 - vJointHalf;
 
-    // Alternating running-bond course divisions (tightly interlocked, no hexagons or loose circles)
     const rowSalt = 401 + row * 43;
     const isOddRow = (row + (gridY & 1)) % 2 === 1;
     const cuts: number[] = [0.0];
@@ -827,7 +802,6 @@ export function drawPathTile(
       fillIsoQuad(g, cx, cy, u0, v0, u1, v1, tone.base);
       drawSlabLighting(g, cx, cy, u0, v0, u1, v1, tone, 0.72, 0.68);
 
-      // Subtle weathered foot-traffic wear fleck
       const wearRoll = hash2D(gridX, gridY, stoneSalt + 5);
       if (wearRoll > 0.56) {
         const wu = u0 + 0.04 + hash2D(gridX, gridY, stoneSalt + 7) * Math.max(0.02, u1 - u0 - 0.08);
@@ -839,7 +813,6 @@ export function drawPathTile(
         });
       }
 
-      // Gentle 1px corner wear on occasional stones for organic dressed-stone edges
       if (hash2D(gridX, gridY, stoneSalt + 13) > 0.76) {
         const [cornerX, cornerY] = isoPoint(cx, cy, u0 + 0.01, v1 - 0.01);
         g.rect(cornerX, cornerY, 1, 1).fill({ color: PATH_MORTAR_COLOR, alpha: 0.85 });
@@ -847,7 +820,6 @@ export function drawPathTile(
     }
   }
 
-  // Subtle winter frost speck nestled in a cobblestone joint
   if (hash2D(gridX, gridY, 577) > 0.68) {
     const frostRow = 1 + Math.floor(hash2D(gridX, gridY, 587) * 2);
     const frostU = 0.25 + hash2D(gridX, gridY, 593) * 0.5;
@@ -1013,7 +985,6 @@ export class SnowTerrain extends Container {
       coords.push({ gridX, gridY });
     }
 
-    // Painter's order (back-to-front isometric depth)
     coords.sort((a, b) => {
       const depthDiff = a.gridX + a.gridY - (b.gridX + b.gridY);
       return depthDiff !== 0 ? depthDiff : a.gridX - b.gridX;
