@@ -37,7 +37,7 @@ export class WaterAndWildlifeLayer {
 
   private readonly tick = (t: Ticker): void => {
     if (this.destroyed) return;
-    this.elapsed += t.deltaTime * 0.038;
+    this.elapsed += t.deltaTime * 0.04;
     this.updateShimmer();
     this.updateOtters();
   };
@@ -57,6 +57,16 @@ export class WaterAndWildlifeLayer {
     this.collectWaterCells();
     this.buildOtters();
     this.ticker.add(this.tick);
+  }
+
+  private getTileMetrics(): { readonly tileW: number; readonly tileH: number } {
+    const p0 = this.coordinates.gridToScreen(10, 10, this.width, this.height);
+    const pCol = this.coordinates.gridToScreen(11, 10, this.width, this.height);
+    const pRow = this.coordinates.gridToScreen(10, 11, this.width, this.height);
+    return {
+      tileW: Math.max(8, Math.abs(pCol.x - p0.x) * 2),
+      tileH: Math.max(5, Math.abs(pRow.y - p0.y) * 2),
+    };
   }
 
   resize(width: number, height: number): void {
@@ -93,25 +103,21 @@ export class WaterAndWildlifeLayer {
       this.waterCells.push({ column: c, row: r });
     };
 
-    // İnce dere hattı
     for (let i = 0; i < PRESET_STREAM_PATH.length - 1; i++) {
       const a = PRESET_STREAM_PATH[i]!;
       const b = PRESET_STREAM_PATH[i + 1]!;
-      const steps = Math.max(
-        Math.abs(b.column - a.column),
-        Math.abs(b.row - a.row),
-        1,
-      );
+      const steps =
+        Math.max(Math.abs(b.column - a.column), Math.abs(b.row - a.row), 1) * 2;
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
         const baseC = a.column + (b.column - a.column) * t;
         const baseR = a.row + (b.row - a.row) * t;
         addCell(baseC, baseR);
-        addCell(baseC + 0.6, baseR);
+        addCell(baseC + 0.55, baseR);
+        addCell(baseC, baseR + 0.55);
       }
     }
 
-    // Gölet alanı
     const ceilR = Math.ceil(PRESET_POND_RADIUS);
     for (let dc = -ceilR; dc <= ceilR; dc++) {
       for (let dr = -ceilR; dr <= ceilR; dr++) {
@@ -130,10 +136,9 @@ export class WaterAndWildlifeLayer {
     this.waterBaseGraphics.clear();
     if (this.width <= 0 || this.height <= 0) return;
 
-    const tileW = this.coordinates.tileWidth;
-    const tileH = this.coordinates.tileHeight;
-    const halfW = tileW * 0.5;
-    const halfH = tileH * 0.5;
+    const { tileW, tileH } = this.getTileMetrics();
+    const halfW = Math.max(4, tileW * 0.52);
+    const halfH = Math.max(2.5, tileH * 0.52);
 
     for (const cell of this.waterCells) {
       const center = this.coordinates.gridToScreen(
@@ -148,49 +153,40 @@ export class WaterAndWildlifeLayer {
         cell.row - PRESET_POND_CENTER.row,
       );
       const isPond = distToPond <= PRESET_POND_RADIUS;
-      const edgeRatio = isPond ? distToPond / PRESET_POND_RADIUS : 0.4;
+      const edgeRatio = isPond ? distToPond / PRESET_POND_RADIUS : 0.45;
 
-      // Kıyı kar ve buz kenarı
       this.waterBaseGraphics
         .poly([
           center.x,
           center.y - halfH - 2,
-          center.x + halfW + 2.5,
+          center.x + halfW + 2,
           center.y,
           center.x,
           center.y + halfH + 2,
-          center.x - halfW - 2.5,
+          center.x - halfW - 2,
           center.y,
         ])
-        .fill({ color: 0xf4f9ff, alpha: 0.9 });
+        .fill({ color: 0xeaf6ff, alpha: 0.95 });
 
-      // Su yüzeyi (merkezde daha koyu turkuaz-mavi, kıyıda berrak cam göbeği)
       const waterColor = isPond
         ? edgeRatio < 0.55
-          ? 0x1d6fa5
-          : 0x3898c8
-        : 0x48a9e6;
+          ? 0x16699a
+          : 0x2b93c3
+        : 0x38a3dc;
 
       this.waterBaseGraphics
         .poly([
           center.x,
-          center.y - halfH + 1,
-          center.x + halfW - 1,
+          center.y - halfH + 0.8,
+          center.x + halfW - 0.8,
           center.y,
           center.x,
-          center.y + halfH - 1,
-          center.x - halfW + 1,
+          center.y + halfH - 0.8,
+          center.x - halfW + 0.8,
           center.y,
         ])
-        .fill({
-          color: waterColor,
-          alpha: 0.94,
-        })
-        .stroke({
-          color: 0xb8f2ff,
-          width: 1.2,
-          alpha: 0.72,
-        });
+        .fill({ color: waterColor, alpha: 0.96 })
+        .stroke({ color: 0x9be7ff, width: 1.1, alpha: 0.75 });
     }
   }
 
@@ -200,7 +196,7 @@ export class WaterAndWildlifeLayer {
 
     const flowOffset = ((this.elapsed * 12) % 16) - 8;
 
-    for (let i = 0; i < this.waterCells.length; i++) {
+    for (let i = 0; i < this.waterCells.length; i += 2) {
       const cell = this.waterCells[i]!;
       const center = this.coordinates.gridToScreen(
         cell.column,
@@ -210,15 +206,15 @@ export class WaterAndWildlifeLayer {
       );
 
       const waveAlpha = 0.35 + 0.25 * Math.sin(this.elapsed * 2.6 + i * 0.9);
-      const shiftX = flowOffset * 0.5;
+      const shiftX = flowOffset * 0.45;
       const shiftY = flowOffset * 0.25;
 
       this.waveShimmerGraphics
-        .moveTo(center.x - 8 + shiftX, center.y - 1 + shiftY)
-        .lineTo(center.x + 8 + shiftX, center.y + 1 + shiftY)
+        .moveTo(center.x - 7 + shiftX, center.y - 1 + shiftY)
+        .lineTo(center.x + 7 + shiftX, center.y + 1 + shiftY)
         .stroke({
           color: HOLIDAY_PALETTE.softChampagne,
-          width: 1.8,
+          width: 1.6,
           alpha: waveAlpha,
         });
     }
@@ -234,17 +230,19 @@ export class WaterAndWildlifeLayer {
       shadow.ellipse(0, 3, 13, 6).fill({ color: 0x071e2e, alpha: 0.42 });
 
       const body = new Graphics();
-      // Daha net ve okunaklı su samuru silüeti
-      body.ellipse(0, -3.5, 11, 6).fill(0x7c4a27).stroke({ color: 0x2e190c, width: 1.5 });
+      body
+        .ellipse(0, -3.5, 11, 6)
+        .fill(0x7c4a27)
+        .stroke({ color: 0x2e190c, width: 1.5 });
       body.ellipse(-1.5, -2, 6, 3.2).fill(0xc8966b);
-      // Baş ve kulaklar
-      body.circle(9.5, -7.5, 5).fill(0x7c4a27).stroke({ color: 0x2e190c, width: 1.4 });
+      body
+        .circle(9.5, -7.5, 5)
+        .fill(0x7c4a27)
+        .stroke({ color: 0x2e190c, width: 1.4 });
       body.circle(7.6, -11.8, 1.8).fill(0x59341a);
       body.circle(11.2, -11.8, 1.8).fill(0x59341a);
-      // Burun, bıyık çizgisi ve göz
       body.circle(14, -7.2, 1.6).fill(0x1f140d);
       body.circle(10.6, -8.8, 1.2).fill(0x140d08);
-      // Kuyruk
       body.poly([-9.5, -3.5, -18, -1.5, -16.8, -6.5]).fill(0x633b1e).stroke({
         color: 0x2e190c,
         width: 1.4,
@@ -289,13 +287,20 @@ export class WaterAndWildlifeLayer {
       body.scale.set(dirSign * breathScale, breathScale);
       body.rotation = Math.sin(t * 2.2) * 0.06;
 
-      const ringPulse = ((this.elapsed * 0.9 + spot.swimPhaseOffset) % 1 + 1) % 1;
+      const ringPulse = (((this.elapsed * 0.9 + spot.swimPhaseOffset) % 1) + 1) % 1;
       ripple.clear();
-      ripple.ellipse(0, 3, (11 + ringPulse * 14) * spot.scale * 0.7, (5.5 + ringPulse * 7) * spot.scale * 0.7).stroke({
-        color: 0xd8f8ff,
-        width: 1.6,
-        alpha: (1 - ringPulse) * 0.65,
-      });
+      ripple
+        .ellipse(
+          0,
+          3,
+          (11 + ringPulse * 14) * spot.scale * 0.7,
+          (5.5 + ringPulse * 7) * spot.scale * 0.7,
+        )
+        .stroke({
+          color: 0xd8f8ff,
+          width: 1.6,
+          alpha: (1 - ringPulse) * 0.65,
+        });
     }
   }
 }

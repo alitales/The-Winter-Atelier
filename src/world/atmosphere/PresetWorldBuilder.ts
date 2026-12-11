@@ -13,7 +13,7 @@ import {
   type SceneryPropSpot,
   type WorldDiscoveryMission,
 } from '../../data/world/PresetWorldData';
-import { GardenHouse, type GardenHouseInstanceId } from '../houses/GardenHouse';
+import { GardenHouse } from '../houses/GardenHouse';
 import { WaterAndWildlifeLayer } from './WaterAndWildlifeLayer';
 import { HOLIDAY_PALETTE } from './HolidayPalette';
 
@@ -67,12 +67,12 @@ export class PresetWorldBuilder {
     this.gardenContainer.sortableChildren = true;
 
     this.waterLayer = new WaterAndWildlifeLayer(this.coordinates, this.ticker);
-    this.waterLayer.container.zIndex = 50;
+    this.waterLayer.container.zIndex = 200;
 
-    this.pathGraphics.zIndex = 51;
+    this.pathGraphics.zIndex = 210;
     this.pathGraphics.eventMode = 'none';
 
-    this.propsContainer.zIndex = 60;
+    this.propsContainer.zIndex = 220;
     this.propsContainer.sortableChildren = true;
     this.propsContainer.eventMode = 'none';
 
@@ -82,6 +82,16 @@ export class PresetWorldBuilder {
       this.propsContainer,
     );
     this.gardenContainer.sortChildren();
+  }
+
+  private getTileMetrics(): { readonly tileW: number; readonly tileH: number } {
+    const p0 = this.coordinates.gridToScreen(10, 10, this.screenWidth, this.screenHeight);
+    const pCol = this.coordinates.gridToScreen(11, 10, this.screenWidth, this.screenHeight);
+    const pRow = this.coordinates.gridToScreen(10, 11, this.screenWidth, this.screenHeight);
+    return {
+      tileW: Math.max(8, Math.abs(pCol.x - p0.x) * 2),
+      tileH: Math.max(5, Math.abs(pRow.y - p0.y) * 2),
+    };
   }
 
   buildInitialWorld(screenWidth: number, screenHeight: number): void {
@@ -155,8 +165,9 @@ export class PresetWorldBuilder {
     this.pathGraphics.clear();
     if (this.screenWidth <= 0 || this.screenHeight <= 0) return;
 
-    const halfW = this.coordinates.tileWidth * 0.45;
-    const halfH = this.coordinates.tileHeight * 0.45;
+    const { tileW, tileH } = this.getTileMetrics();
+    const halfW = Math.max(4, tileW * 0.5);
+    const halfH = Math.max(2.5, tileH * 0.5);
 
     for (const tile of PRESET_PATH_TILES) {
       if (!this.coordinates.isInsideGrid(tile.column, tile.row)) continue;
@@ -178,8 +189,8 @@ export class PresetWorldBuilder {
           p.x - halfW,
           p.y,
         ])
-        .fill({ color: 0xc9966b, alpha: 0.92 })
-        .stroke({ color: 0x6e472b, width: 1.3, alpha: 0.78 });
+        .fill({ color: 0xd19a6a, alpha: 0.95 })
+        .stroke({ color: 0x5c391e, width: 1.4, alpha: 0.85 });
     }
   }
 
@@ -249,7 +260,7 @@ export class PresetWorldBuilder {
     }
 
     this.houseSeq++;
-    const instanceId: GardenHouseInstanceId = `preset-house-${this.houseSeq}`;
+    const instanceId = `preset-house-${this.houseSeq}`;
     const presetHouse = new GardenHouse(
       instanceId,
       this.coordinates,
